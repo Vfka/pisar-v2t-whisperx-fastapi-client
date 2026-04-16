@@ -1,0 +1,211 @@
+'use client';
+
+import { useState, useEffect } from 'react';
+import { 
+  History, 
+  RefreshCw, 
+  CheckCircle2, 
+  Clock, 
+  AlertCircle, 
+  Trash2, 
+  ExternalLink,
+  ChevronDown,
+  ChevronUp,
+  Download
+} from 'lucide-react';
+import { getTasks, updateTask, deleteTask, Task } from '@/lib/tasks';
+import { getAuthHeader } from '@/lib/auth';
+import { cn } from '@/lib/utils';
+
+export default function TaskHistory() {
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const loadTasks = () => {
+    setTasks(getTasks());
+  };
+
+  useEffect(() => {
+    loadTasks();
+    // Авто-обновление каждые 30 секунд для незавершенных задач
+    const interval = setInterval(refreshStatuses, 30000);
+    return () => clearInterval(interval);
+  }, []);
+
+  const checkStatus = async (taskId: string) => {
+    try {
+      const response = await fetch(`/api/whisper/status/${taskId}`, {
+        headers: { 'Authorization': getAuthHeader() || '' }
+      });
+      
+      if (!response.ok) return;
+      
+      const data = await response.json();
+      // Логика зависит от формата ответа API WhisperX
+      // Обычно: { status: "completed", result: "..." } или { status: "processing" }
+      
+      if (data.status === 'completed') {
+        updateTask(taskId, { 
+          status: 'completed', 
+          result: typeof data.result === 'string' ? data.result : JSON.stringify(data.result, null, 2) 
+        });
+      } else if (data.status === 'error') {
+        updateTask(taskId, { status: 'error', error: data.message || 'Ошибка обработки' });
+      } else if (data.status === 'processing') {
+        updateTask(taskId, { status: 'processing' });
+      }
+      
+      loadTasks();
+    } catch (err) {
+      console.error(`Error checking status for ${taskId}:`, err);
+    }
+  };
+
+  const refreshStatuses = async () => {
+    setIsRefreshing(true);
+    const pendingTasks = tasks.filter(t => t.status === 'pending' || t.status === 'processing');
+    await Promise.all(pendingTasks.map(t => checkStatus(t.id)));
+    setIsRefreshing(false);
+  };
+
+  const handleDelete = (id: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (confirm('Удалить эту задачу из истории?')) {
+      deleteTask(id);
+      loadTasks();
+    }
+  };
+
+  const downloadResult = (task: Task) => {
+    if (!task.result) return;
+    const blob = new Blob([task.result], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `transcription-${task.id}.txt`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
+  if (tasks.length === 0) {
+    return (
+      <div className="text-center py-12">
+        <History className="w-12 h-12 mx-auto mb-4 text-muted-foreground opacity-20" />
+        <h2 className="text-xl font-semibold mb-2">История пуста</h2>
+        <p className="text-muted-foreground">Здесь будут отображаться ваши задачи на транскрипцию</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between mb-2">
+        <h2 className="text-lg font-semibold flex items-center gap-2">
+          Ваши задачи
+          <span className="text-xs bg-muted px-2 py-0.5 rounded-full text-muted-foreground">
+            {tasks.length}
+          </span>
+        </h2>
+        <button 
+          onClick={refreshStatuses}
+          disabled={isRefreshing}
+          className="text-sm flex items-center gap-1 text-primary hover:underline disabled:opacity-50"
+        >
+          <RefreshCw className={cn("w-3 h-3", isRefreshing && "animate-spin")} />
+          Обновить статусы
+        </button>
+      </div>
+
+      <div className="space-y-3">
+        {tasks.map((task) => (
+          <div 
+            key={task.id}
+            className={cn(
+              "border rounded-lg overflow-hidden transition-all bg-card",
+              expandedId === task.id ? "ring-1 ring-primary/20 shadow-md" : "hover:border-primary/30"
+            )}
+          >
+            <div 
+              className="p-4 flex items-center gap-4 cursor-pointer"
+              onClick={() => setExpandedId(expandedId === task.id ? null : task.id)}
+            >
+              <div className={cn(
+                "w-10 h-10 rounded-full flex items-center justify-center shrink-0",
+                task.status === 'completed' ? "bg-green-500/10 text-green-500" :
+                task.status === 'error' ? "bg-destructive/10 text-destructive" :
+                "bg-blue-500/10 text-blue-500"
+              )}>
+                {task.status === 'completed' ? <CheckCircle2 className="w-5 h-5" /> :
+                 task.status === 'error' ? <AlertCircle className="w-5 h-5" /> :
+                 <Clock className={cn("w-5 h-5", task.status === 'processing' && "animate-pulse")} />}
+              </div>
+              
+              <div className="flex-1 min-w-0">
+                <div className="flex items-center gap-2">
+                  <p className="text-sm font-medium truncate">{task.filename}</p>
+                  <span className="text-[10px] text-muted-foreground font-mono uppercase">
+                    {task.id.slice(0, 8)}...
+                  </span>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {new Date(task.timestamp).toLocaleString('ru-RU')}
+                </p>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <button 
+                  onClick={(e) => handleDelete(task.id, e)}
+                  className="p-2 hover:bg-destructive/10 text-muted-foreground hover:text-destructive rounded-md transition-colors"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+                {expandedId === task.id ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+              </div>
+            </div>
+
+            {expandedId === task.id && (
+              <div className="px-4 pb-4 pt-0 border-t bg-muted/30">
+                <div className="mt-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-semibold uppercase text-muted-foreground">Результат</span>
+                    {task.status === 'completed' && (
+                      <button 
+                        onClick={() => downloadResult(task)}
+                        className="text-xs flex items-center gap-1 text-primary hover:underline"
+                      >
+                        <Download className="w-3 h-3" />
+                        Скачать .txt
+                      </button>
+                    )}
+                  </div>
+                  
+                  <div className="bg-background border rounded-md p-3 min-h-[100px] max-h-[300px] overflow-y-auto">
+                    {task.status === 'completed' ? (
+                      <pre className="text-xs whitespace-pre-wrap font-sans leading-relaxed">
+                        {task.result}
+                      </pre>
+                    ) : task.status === 'error' ? (
+                      <div className="flex flex-col items-center justify-center h-full text-destructive py-4">
+                        <AlertCircle className="w-8 h-8 mb-2 opacity-50" />
+                        <p className="text-sm font-medium">{task.error || 'Произошла ошибка при обработке'}</p>
+                      </div>
+                    ) : (
+                      <div className="flex flex-col items-center justify-center h-full text-muted-foreground py-4">
+                        <Loader2 className="w-8 h-8 mb-2 animate-spin opacity-50" />
+                        <p className="text-sm">Обработка аудио... Пожалуйста, подождите.</p>
+                        <p className="text-[10px] mt-1">Статус обновляется автоматически</p>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
