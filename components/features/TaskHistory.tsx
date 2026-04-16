@@ -11,9 +11,10 @@ import {
   ExternalLink,
   ChevronDown,
   ChevronUp,
-  Download
+  Download,
+  Loader2
 } from 'lucide-react';
-import { getTasks, updateTask, deleteTask, Task } from '@/lib/tasks';
+import { getTasks, updateTask, deleteTask, Task, addTask } from '@/lib/tasks';
 import { getAuthHeader } from '@/lib/auth';
 import { cn } from '@/lib/utils';
 
@@ -22,7 +23,33 @@ export default function TaskHistory() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
-  const loadTasks = () => {
+  const loadTasks = async () => {
+    // Сначала берем локальные
+    const localTasks = getTasks();
+    
+    try {
+      const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
+      const response = await fetch(`${baseUrl}/task/all`, {
+        headers: { 'Authorization': getAuthHeader() || '' }
+      });
+      
+      if (response.ok) {
+        const data = await response.json();
+        // data.tasks содержит список задач с сервера
+        if (data.tasks && Array.isArray(data.tasks)) {
+          data.tasks.forEach((srvTask: any) => {
+            // Синхронизируем серверные задачи с локальным хранилищем, если их там нет
+            const exists = localTasks.find(t => t.id === srvTask.identifier);
+            if (!exists) {
+              addTask(srvTask.identifier, srvTask.file_name || 'Server Task');
+            }
+          });
+        }
+      }
+    } catch (err) {
+      console.error("Failed to fetch tasks from server:", err);
+    }
+    
     setTasks(getTasks());
   };
 
@@ -35,33 +62,39 @@ export default function TaskHistory() {
 
   const checkStatus = async (taskId: string) => {
     try {
-      const response = await fetch(`/api/whisper/status/${taskId}`, {
+      const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
+      const response = await fetch(`${baseUrl}/task/${taskId}`, {
         headers: { 'Authorization': getAuthHeader() || '' }
       });
       
       if (!response.ok) return;
       
       const data = await response.json();
-      // Логика зависит от формата ответа API WhisperX
-      // Обычно: { status: "completed", result: "..." } или { status: "processing" }
       
       if (data.status === 'completed') {
+        // Формируем читаемый результат из сегментов
+        let resultText = '';
+        if (data.result && data.result.segments) {
+          resultText = data.result.segments.map((s: any) => `[${s.start}-${s.end}] ${s.text}`).join('\n');
+        } else {
+          resultText = JSON.stringify(data.result, null, 2);
+        }
+
         updateTask(taskId, { 
           status: 'completed', 
-          result: typeof data.result === 'string' ? data.result : JSON.stringify(data.result, null, 2) 
+          result: resultText
         });
-      } else if (data.status === 'error') {
-        updateTask(taskId, { status: 'error', error: data.message || 'Ошибка обработки' });
-      } else if (data.status === 'processing') {
+      } else if (data.status === 'failed') {
+        updateTask(taskId, { status: 'error', error: data.error || 'Ошибка обработки' });
+      } else if (data.status === 'processing' || data.status === 'queued') {
         updateTask(taskId, { status: 'processing' });
       }
       
-      loadTasks();
+      setTasks(getTasks());
     } catch (err) {
       console.error(`Error checking status for ${taskId}:`, err);
     }
   };
-
   const refreshStatuses = async () => {
     setIsRefreshing(true);
     const pendingTasks = tasks.filter(t => t.status === 'pending' || t.status === 'processing');
@@ -69,15 +102,37 @@ export default function TaskHistory() {
     setIsRefreshing(false);
   };
 
-  const handleDelete = (id: string, e: React.MouseEvent) => {
+  const handleDelete = async (id: string, e: React.MouseEvent) => {
+    e.preventDefault();
     e.stopPropagation();
     if (confirm('Удалить эту задачу из истории?')) {
-      deleteTask(id);
-      loadTasks();
+      try {
+        const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
+        const response = await fetch(`${baseUrl}/task/${id}/delete`, {
+          method: 'DELETE',
+          headers: { 
+            'Authorization': getAuthHeader() || '',
+            'accept': 'application/json'
+          }
+        });
+        
+        if (response.ok) {
+          deleteTask(id);
+          setTasks(getTasks());
+        } else {
+          console.error("Failed to delete task from server");
+          // Все равно удаляем локально, если сервер вернул ошибку (например, задача уже удалена)
+          deleteTask(id);
+          setTasks(getTasks());
+        }
+      } catch (err) {
+        console.error("Error deleting task:", err);
+        // В случае сетевой ошибки тоже удаляем локально для отзывчивости интерфейса
+        deleteTask(id);
+        setTasks(getTasks());
+      }
     }
-  };
-
-  const downloadResult = (task: Task) => {
+  };  const downloadResult = (task: Task) => {
     if (!task.result) return;
     const blob = new Blob([task.result], { type: 'text/plain' });
     const url = URL.createObjectURL(blob);

@@ -71,10 +71,9 @@ export default function Recorder() {
       };
 
       mediaRecorder.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
+        const blob = new Blob(chunksRef.current, { type: 'audio/mp4' });
         setAudioBlob(blob);
-        setAudioUrl(URL.createObjectURL(blob));
-        stream.getTracks().forEach(track => track.stop());
+        setAudioUrl(URL.createObjectURL(blob));        stream.getTracks().forEach(track => track.stop());
         if (audioContextRef.current) audioContextRef.current.close();
       };
 
@@ -118,13 +117,16 @@ export default function Recorder() {
     setIsUploading(true);
     
     const formData = new FormData();
-    formData.append('audio_file', audioBlob, 'recording.webm');
-    formData.append('task', 'transcribe');
-    formData.append('language', 'ru');
-
+    formData.append('file', audioBlob, 'recording.mp4');
     try {
-      const response = await fetch('/api/whisper/asr', {
-        method: 'POST',
+      const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
+      const url = new URL('/speech-to-text', baseUrl);
+      url.searchParams.append('task', 'transcribe');
+      url.searchParams.append('language', 'ru');
+      url.searchParams.append('model', 'tiny');
+      url.searchParams.append('device', 'cuda');
+
+      const response = await fetch(url.toString(), {        method: 'POST',
         headers: {
           'Authorization': getAuthHeader() || '',
         },
@@ -134,10 +136,10 @@ export default function Recorder() {
       if (!response.ok) throw new Error('Ошибка при отправке');
       
       const data = await response.json();
-      addTask(data.task_id, 'Голосовая запись');
-      alert(`Задача создана! ID: ${data.task_id}`);
-      deleteRecording();
-    } catch (err) {
+      const taskId = data.identifier || data.task_id;
+      addTask(taskId, 'Голосовая запись');
+      alert(`Задача создана! ID: ${taskId}`);
+      deleteRecording();    } catch (err) {
       console.error(err);
       alert('Ошибка при отправке на сервер');
     } finally {

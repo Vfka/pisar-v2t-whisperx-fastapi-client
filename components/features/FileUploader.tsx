@@ -53,12 +53,16 @@ export default function FileUploader() {
     setErrorMessage(null);
 
     const formData = new FormData();
-    formData.append('audio_file', file);
-    formData.append('task', task);
-    formData.append('language', language);
+    formData.append('file', file);
 
     try {
-      const response = await fetch('/api/whisper/asr', {
+      const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
+      const url = new URL('/speech-to-text', baseUrl);
+      url.searchParams.append('task', task);
+      url.searchParams.append('language', language);
+      url.searchParams.append('model', 'tiny');
+      url.searchParams.append('device', 'cuda');
+      const response = await fetch(url.toString(), {
         method: 'POST',
         headers: {
           'Authorization': getAuthHeader() || '',
@@ -72,10 +76,10 @@ export default function FileUploader() {
       }
       
       const data = await response.json();
-      addTask(data.task_id, file.name);
-      setTaskId(data.task_id);
-      setStatus('success');
-    } catch (err: any) {
+      const taskId = data.identifier || data.task_id;
+      addTask(taskId, file.name);
+      setTaskId(taskId);
+      setStatus('success');    } catch (err: any) {
       console.error(err);
       setErrorMessage(err.message || 'Не удалось отправить файл на сервер');
       setStatus('error');
