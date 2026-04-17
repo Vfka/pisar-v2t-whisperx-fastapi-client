@@ -206,33 +206,33 @@ export default function TaskHistory() {
             <div 
               key={task.id}
               className={cn(
-                "border rounded-lg overflow-hidden transition-all bg-card",
-                expandedId === task.id ? "ring-1 ring-primary/20 shadow-md" : "hover:border-primary/30"
+                "border border-border/40 rounded-2xl overflow-hidden transition-all bg-secondary/5 backdrop-blur-sm",
+                expandedId === task.id ? "ring-1 ring-primary/20 shadow-lg bg-secondary/10" : "hover:border-primary/30 hover:bg-secondary/10"
               )}
             >
               <div 
-                className="p-4 flex items-center gap-4 cursor-pointer"
+                className="p-5 flex items-center gap-4 cursor-pointer"
                 onClick={() => setExpandedId(expandedId === task.id ? null : task.id)}
               >
                 <div className={cn(
-                  "w-10 h-10 rounded-full flex items-center justify-center shrink-0",
-                  task.status === 'completed' ? "bg-green-500/10 text-green-500" :
+                  "w-12 h-12 rounded-xl flex items-center justify-center shrink-0 shadow-sm border border-border/20",
+                  task.status === 'completed' ? "bg-green-500/10 text-green-600" :
                   task.status === 'error' ? "bg-destructive/10 text-destructive" :
-                  "bg-blue-500/10 text-blue-500"
+                  "bg-primary/10 text-primary"
                 )}>
-                  {task.status === 'completed' ? <CheckCircle2 className="w-5 h-5" /> :
-                   task.status === 'error' ? <AlertCircle className="w-5 h-5" /> :
-                   <Clock className={cn("w-5 h-5", task.status === 'processing' && "animate-pulse")} />}
+                  {task.status === 'completed' ? <CheckCircle2 className="w-6 h-6" /> :
+                   task.status === 'error' ? <AlertCircle className="w-6 h-6" /> :
+                   <Clock className={cn("w-6 h-6", task.status === 'processing' && "animate-pulse")} />}
                 </div>
                 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <p className="text-sm font-medium truncate">{task.filename}</p>
-                    <span className="text-[10px] text-muted-foreground font-mono uppercase">
-                      {task.id.slice(0, 8)}...
+                    <p className="text-sm font-bold text-primary truncate">{task.filename}</p>
+                    <span className="text-[10px] text-muted-foreground font-mono uppercase bg-secondary/30 px-1.5 py-0.5 rounded">
+                      {task.id.slice(0, 8)}
                     </span>
                   </div>
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs text-muted-foreground font-medium mt-0.5">
                     {new Date(task.timestamp).toLocaleString('ru-RU')}
                   </p>
                 </div>
@@ -240,14 +240,15 @@ export default function TaskHistory() {
                 <div className="flex items-center gap-2">
                   <button 
                     onClick={(e) => handleDelete(task.id, e)}
-                    className="p-2 hover:bg-destructive/10 text-muted-foreground hover:text-destructive rounded-md transition-colors"
+                    className="p-2.5 hover:bg-destructive/10 text-muted-foreground hover:text-destructive rounded-xl transition-all"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
-                  {expandedId === task.id ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                  <div className="p-2 text-muted-foreground/40">
+                    {expandedId === task.id ? <ChevronUp className="w-5 h-5" /> : <ChevronDown className="w-5 h-5" />}
+                  </div>
                 </div>
               </div>
-
               {expandedId === task.id && (
                 <div className="px-4 pb-4 pt-0 border-t bg-muted/30">
                   <div className="mt-4 space-y-3">

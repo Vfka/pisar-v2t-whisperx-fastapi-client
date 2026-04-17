@@ -3,19 +3,50 @@
 @tailwind utilities;
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --background: #fdf8f3;
+  --foreground: #4a3728;
+  --card: #f9f1e8;
+  --card-foreground: #4a3728;
+  --popover: #fdf8f3;
+  --popover-foreground: #4a3728;
+  --primary: #8b5e3c;
+  --primary-foreground: #fdf8f3;
+  --secondary: #e6d5c3;
+  --secondary-foreground: #4a3728;
+  --muted: #e6d5c3;
+  --muted-foreground: #8b735b;
+  --accent: #d4b996;
+  --accent-foreground: #4a3728;
+  --destructive: #a64d4d;
+  --destructive-foreground: #fdf8f3;
+  --border: #d4b996;
+  --input: #d4b996;
+  --ring: #8b5e3c;
+  --radius: 0.75rem;
 }
 
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  background-image: radial-gradient(circle at center, rgba(212, 185, 150, 0.1) 0%, transparent 70%);
+  font-family: 'Georgia', serif;
+}
+
+.pisar-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 20px rgba(139, 94, 60, 0.1);
+  border-radius: var(--radius);
+}
+
+.pisar-button {
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  color: var(--foreground);
+  transition: all 0.2s;
+}
+
+.pisar-button:hover {
+  background: var(--accent);
+  transform: translateY(-1px);
 }

@@ -1,8 +1,8 @@
 'use client';
 
+import Image from 'next/image';
 import { useState, useEffect } from 'react';
-import { Mic, Upload, History, Settings, LogOut } from 'lucide-react';
-import { isAuthenticated, clearAuth } from '../lib/auth';
+import { Mic, Upload, History, Settings, LogOut, Feather } from 'lucide-react';import { isAuthenticated, clearAuth } from '../lib/auth';
 import { cn } from '../lib/utils';
 import LoginForm from '../components/features/LoginForm';
 import Recorder from '../components/features/Recorder';
@@ -31,12 +31,16 @@ export default function Home() {
 
   return (
     <div className="space-y-8">
-      <header className="flex items-center justify-between border-b pb-4">
-        <div>
-          <h1 className="text-2xl font-bold">V2T Client</h1>
-          <p className="text-sm text-muted-foreground">WhisperX Transcription Service</p>
-        </div>
+      <header className="flex items-center justify-between border-b border-border/50 pb-6">
         <div className="flex items-center gap-4">
+          <div className="relative w-16 h-16 bg-secondary rounded-full flex items-center justify-center border border-border shadow-inner">
+            <Feather className="w-8 h-8 text-primary" />
+          </div>
+          <div>
+            <h1 className="text-3xl font-serif font-bold tracking-tight text-primary">Писарь</h1>
+            <p className="text-xs uppercase tracking-widest text-muted-foreground font-medium">Голос в текст</p>
+          </div>
+        </div>        <div className="flex items-center gap-4">
           <button className="p-2 hover:bg-accent rounded-full transition-colors" title="Настройки">
             <Settings className="w-5 h-5" />
           </button>
@@ -50,52 +54,55 @@ export default function Home() {
         </div>
       </header>
 
-      <nav className="flex p-1 bg-muted rounded-lg max-w-md mx-auto">
+      <nav className="flex p-1.5 bg-secondary/50 backdrop-blur-sm border border-border/40 rounded-2xl max-w-md mx-auto shadow-sm">
         <button
           onClick={() => setActiveTab('upload')}
           className={cn(
-            "flex-1 flex items-center justify-center gap-2 py-2 rounded-md transition-all",
-            activeTab === 'upload' ? "bg-background shadow-sm" : "hover:text-foreground/80"
+            "flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl transition-all duration-300",
+            activeTab === 'upload' ? "bg-background text-primary shadow-md scale-[1.02] border border-border/20" : "hover:text-primary/80 text-muted-foreground"
           )}
         >
           <Upload className="w-4 h-4" />
-          <span>Загрузка</span>
+          <span className="font-medium">Загрузка</span>
         </button>
         <button
           onClick={() => setActiveTab('record')}
           className={cn(
-            "flex-1 flex items-center justify-center gap-2 py-2 rounded-md transition-all",
-            activeTab === 'record' ? "bg-background shadow-sm" : "hover:text-foreground/80"
+            "flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl transition-all duration-300",
+            activeTab === 'record' ? "bg-background text-primary shadow-md scale-[1.02] border border-border/20" : "hover:text-primary/80 text-muted-foreground"
           )}
         >
           <Mic className="w-4 h-4" />
-          <span>Запись</span>
+          <span className="font-medium">Запись</span>
         </button>
         <button
           onClick={() => setActiveTab('history')}
           className={cn(
-            "flex-1 flex items-center justify-center gap-2 py-2 rounded-md transition-all",
-            activeTab === 'history' ? "bg-background shadow-sm" : "hover:text-foreground/80"
+            "flex-1 flex items-center justify-center gap-2 py-2.5 rounded-xl transition-all duration-300",
+            activeTab === 'history' ? "bg-background text-primary shadow-md scale-[1.02] border border-border/20" : "hover:text-primary/80 text-muted-foreground"
           )}
         >
           <History className="w-4 h-4" />
-          <span>История</span>
+          <span className="font-medium">История</span>
         </button>
       </nav>
 
-      <div className="min-h-[400px] border rounded-xl p-6 bg-card shadow-sm">
-        {activeTab === 'upload' && (
-          <FileUploader />
-        )}
-        
-        {activeTab === 'record' && (
-          <Recorder />
-        )}
+      <div className="min-h-[450px] border border-border/60 rounded-3xl p-8 bg-card/80 backdrop-blur-md shadow-xl relative overflow-hidden">
+        <div className="absolute top-0 right-0 w-32 h-32 bg-accent/10 rounded-full -mr-16 -mt-16 blur-3xl" />
+        <div className="absolute bottom-0 left-0 w-32 h-32 bg-primary/5 rounded-full -ml-16 -mb-16 blur-3xl" />
+        <div className="relative z-10">
+          {activeTab === 'upload' && (
+            <FileUploader />
+          )}
+          
+          {activeTab === 'record' && (
+            <Recorder />
+          )}
 
-        {activeTab === 'history' && (
-          <TaskHistory />
-        )}
-      </div>
-    </div>
+          {activeTab === 'history' && (
+            <TaskHistory />
+          )}
+        </div>
+      </div>    </div>
   );
 }
