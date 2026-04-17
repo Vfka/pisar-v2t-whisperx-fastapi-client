@@ -35,9 +35,11 @@ export default function Home() {
         <div className="flex flex-col items-center">
           <div className="relative w-40 h-40 md:w-56 md:h-56 -mt-4 md:-mt-6">
             <Image 
-              src="/logo.png" 
-              alt="Писарь - Голос в текст" 
-              fill
+              src="/logo.png"
+              alt="Писарь - Голос в техст"
+              width={120}
+              height={120}
+              unoptimized
               className="object-contain"
               priority
             />

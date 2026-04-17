@@ -2,10 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "V2T - WhisperX Client",
-  description: "Web client for WhisperX API with recording and upload capabilities",
+  title: "Писарь - Голос в техст",
+  description: "Веб-клиент для WhisperX API с возможностью записи и загрузки файлов",
 };
-
 export default function RootLayout({
   children,
 }: Readonly<{
