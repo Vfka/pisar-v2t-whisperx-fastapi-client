@@ -7,7 +7,8 @@ services:
         - NEXT_PUBLIC_API_URL=https://pisar.lytar.ru/api
         - NEXT_PUBLIC_DEFAULT_MODEL=large-v3
         - NEXT_PUBLIC_AVAILABLE_LANGUAGES=ru:Русский,en:Английский,uk:Украинский,zh:Китайский,de:Немецкий,fr:Французский,es:Испанский
-    container_name: pisar-app    restart: always
+    container_name: pisar-app
+    restart: always
     ports:
       - 3001:3001
     env_file:
