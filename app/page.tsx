@@ -33,18 +33,16 @@ export default function Home() {
     <div className="space-y-2 md:space-y-4">
       <header className="flex flex-col items-center border-b border-border/50 pb-2 md:pb-4 relative">
         <div className="flex flex-col items-center">
-          <div className="relative w-40 h-40 md:w-56 md:h-56 -mt-4 md:-mt-6">
+          <div className="relative w-40 h-40 md:w-56 md:h-56 -mt-4 md:-mt-6 flex items-center justify-center">
             <Image 
               src="/logo.png"
-              alt="Писарь - Голос в техст"
-              width={120}
-              height={120}
+              alt="Писарь - Голос в текст"
+              fill
               unoptimized
               className="object-contain"
               priority
             />
-          </div>
-        </div>
+          </div>        </div>
         <div className="absolute right-0 top-4 flex items-center gap-2 md:gap-4">          <button className="p-1.5 md:p-2 hover:bg-accent rounded-full transition-colors" title="Настройки">
             <Settings className="w-4 h-4 md:w-5 md:h-5" />
           </button>
