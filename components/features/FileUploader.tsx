@@ -34,10 +34,10 @@ export default function FileUploader() {
   // Основные параметры
   const [language, setLanguage] = useState('ru');
   const [diarize, setDiarize] = useState(false);
+  const [showDiarize, setShowDiarize] = useState(false);
   const [minSpeakers, setMinSpeakers] = useState(1);
   const [maxSpeakers, setMaxSpeakers] = useState(10);
   const [outputFormat, setOutputFormat] = useState<'plain' | 'srt'>('plain');
-
   // Расширенные параметры
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [chunkSize, setChunkSize] = useState(20);
@@ -231,63 +231,48 @@ export default function FileUploader() {
             </select>
           </div>
 
-          {/* Формат вывода */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-medium uppercase text-muted-foreground">Формат вывода</label>
-            <div className="flex gap-3">
-              {(['plain', 'srt'] as const).map((fmt) => (
-                <label key={fmt} className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="radio"
-                    name="outputFormat"
-                    value={fmt}
-                    checked={outputFormat === fmt}
-                    onChange={() => setOutputFormat(fmt)}
-                    className="accent-primary"
-                  />
-                  <span className="text-sm">{fmt === 'plain' ? 'Текст' : 'SRT субтитры'}</span>
-                </label>
-              ))}
-            </div>
-          </div>
-
           {/* Диаризация */}
-          <div className="space-y-3">
-            <label className="flex items-center gap-2 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={diarize}
-                onChange={(e) => setDiarize(e.target.checked)}
-                className="accent-primary w-4 h-4"
-              />
+          <div className="border border-border/60 rounded-xl overflow-hidden">
+            <button
+              onClick={() => {
+                const newState = !showDiarize;
+                setShowDiarize(newState);
+                setDiarize(newState);
+              }}
+              className="w-full flex items-center justify-between p-3 bg-secondary/20 hover:bg-secondary/30 transition-colors"
+            >
               <span className="text-sm font-medium">Диаризация (разделение по спикерам)</span>
-            </label>
-            {diarize && (
-              <div className="flex gap-4 pl-6">
-                <div className="space-y-1">
-                  <label className="text-xs text-muted-foreground">Мин. спикеров</label>
-                  <input
-                    type="number"
-                    min={1} max={10}
-                    value={minSpeakers}
-                    onChange={(e) => setMinSpeakers(Number(e.target.value))}
-                    className="w-20 p-2 rounded-lg border border-border/60 bg-background text-sm outline-none focus:ring-2 focus:ring-primary"
-                  />
-                </div>
-                <div className="space-y-1">
-                  <label className="text-xs text-muted-foreground">Макс. спикеров</label>
-                  <input
-                    type="number"
-                    min={1} max={10}
-                    value={maxSpeakers}
-                    onChange={(e) => setMaxSpeakers(Number(e.target.value))}
-                    className="w-20 p-2 rounded-lg border border-border/60 bg-background text-sm outline-none focus:ring-2 focus:ring-primary"
-                  />
+              {showDiarize ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </button>
+            {showDiarize && (
+              <div className="p-4 space-y-4 bg-background/50 border-t border-border/60">
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Мин. спикеров</label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={maxSpeakers}
+                      value={minSpeakers}
+                      onChange={(e) => setMinSpeakers(Number(e.target.value))}
+                      className="w-full p-2 rounded-lg border border-border bg-background text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Макс. спикеров</label>
+                    <input
+                      type="number"
+                      min={minSpeakers}
+                      max={20}
+                      value={maxSpeakers}
+                      onChange={(e) => setMaxSpeakers(Number(e.target.value))}
+                      className="w-full p-2 rounded-lg border border-border bg-background text-sm"
+                    />
+                  </div>
                 </div>
               </div>
             )}
           </div>
-
           {/* Расширенные параметры */}
           <div className="border border-border/40 rounded-xl overflow-hidden">
             <button
