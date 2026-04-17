@@ -3,14 +3,19 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-      args:
-        - NEXT_PUBLIC_API_URL=https://pisar.lytar.ru/api
-    container_name: v2t-app
+    args:
+      - NEXT_PUBLIC_API_URL=https://pisar.lytar.ru/api
+      - NEXT_PUBLIC_DEFAULT_MODEL=large-v3
+      - NEXT_PUBLIC_AVAILABLE_LANGUAGES=ru:Русский,en:Английский,uk:Украинский,zh:Китайский,de:Немецкий,fr:Французский,es:Испанский
+    container_name: pisar-app
     restart: always
     ports:
-      - "3005:3001"
+      - 3001:3001
     env_file:
       - .env.local
     environment:
       - PORT=3001
       - NODE_ENV=production
+      - NEXT_PUBLIC_API_URL=https://pisar.lytar.ru/api
+      - NEXT_PUBLIC_DEFAULT_MODEL=large-v3
+      - NEXT_PUBLIC_AVAILABLE_LANGUAGES=ru:Русский,en:Английский,uk:Украинский,zh:Китайский,de:Немецкий,fr:Французский,es:Испанский

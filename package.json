@@ -1,7 +1,6 @@
 {
-  "name": "v2t-whisperx-client",
-  "version": "1.0.4",
-  "private": true,  "scripts": {
+  "name": "pisar-for-whisperx-fastapi",
+  "version": "1.0.4",  "private": true,  "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

@@ -19,8 +19,15 @@ const ALLOWED_EXTENSIONS = [
 
 const MAX_FILE_SIZE = 500 * 1024 * 1024; // 500 MB
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
+const DEFAULT_MODEL = process.env.NEXT_PUBLIC_DEFAULT_MODEL || 'large-v3';
+const AVAILABLE_LANGS = (process.env.NEXT_PUBLIC_AVAILABLE_LANGUAGES || 'ru:Русский,en:Английский')
+  .split(',')
+  .map(item => {
+    const [code, name] = item.split(':');
+    return { code, name };
+  });
+
+function formatBytes(bytes: number): string {  if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
@@ -107,9 +114,8 @@ export default function FileUploader() {
       const url = new URL(`${baseUrl}/speech-to-text`);
       url.searchParams.append('task', 'transcribe');
       url.searchParams.append('language', language);
-      url.searchParams.append('model', 'large-v3');
-      url.searchParams.append('device', 'cuda');
-      url.searchParams.append('output', outputFormat);
+      url.searchParams.append('model', DEFAULT_MODEL);
+      url.searchParams.append('device', 'cuda');      url.searchParams.append('output', outputFormat);
       url.searchParams.append('chunk_size', String(chunkSize));
       url.searchParams.append('batch_size', String(batchSize));
       if (diarize) {
@@ -223,13 +229,11 @@ export default function FileUploader() {
               onChange={(e) => setLanguage(e.target.value)}
               className="w-full p-2.5 rounded-xl border border-border/60 bg-background text-sm focus:ring-2 focus:ring-primary outline-none"
             >
-              <option value="ru">Русский</option>
-              <option value="en">Английский</option>
-              <option value="uk">Украинский</option>
-              <option value="zh">Китайский</option>
+              {AVAILABLE_LANGS.map(lang => (
+                <option key={lang.code} value={lang.code}>{lang.name}</option>
+              ))}
             </select>
           </div>
-
           {/* Диаризация */}
           <div className="border border-border/60 rounded-xl overflow-hidden">
             <button
