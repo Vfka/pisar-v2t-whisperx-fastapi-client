@@ -11,9 +11,10 @@ export default function Recorder() {
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
+  const [language, setLanguage] = useState('ru');
+  const [model, setModel] = useState('large-v3');
   
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);  const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const animationRef = useRef<number | null>(null);
@@ -121,10 +122,9 @@ export default function Recorder() {
       const baseUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
       const url = new URL(`${baseUrl}/speech-to-text`);
       url.searchParams.append('task', 'transcribe');
-      url.searchParams.append('language', 'ru');
-      url.searchParams.append('model', 'tiny');
+      url.searchParams.append('language', language);
+      url.searchParams.append('model', model);
       url.searchParams.append('device', 'cuda');
-
       const response = await fetch(url.toString(), {        method: 'POST',        headers: {
           'Authorization': getAuthHeader() || '',
         },
@@ -198,8 +198,41 @@ export default function Recorder() {
             </button>
           </div>
 
-          <div className="flex gap-3">
-            <button
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <label className="text-xs font-medium uppercase text-muted-foreground">Язык</label>
+              <select 
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
+                className="w-full p-2 rounded-md border bg-background text-sm"
+              >
+                <option value="ru">Русский</option>
+                <option value="en">Английский</option>
+                <option value="uk">Украинский</option>
+                <option value="zh">Китайский</option>
+              </select>
+            </div>
+            <div className="space-y-2">
+              <label className="text-xs font-medium uppercase text-muted-foreground">Модель</label>
+              <select 
+                value={model}
+                onChange={(e) => setModel(e.target.value)}
+                className="w-full p-2 rounded-md border bg-background text-sm"
+              >
+                <option value="tiny">tiny</option>
+                <option value="base">base</option>
+                <option value="small">small</option>
+                <option value="medium">medium</option>
+                <option value="large">large</option>
+                <option value="large-v1">large-v1</option>
+                <option value="large-v2">large-v2</option>
+                <option value="large-v3">large-v3</option>
+                <option value="large-v3-turbo">large-v3-turbo</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="flex gap-3">            <button
               onClick={deleteRecording}
               disabled={isUploading}
               className="flex-1 flex items-center justify-center gap-2 px-4 py-2 border rounded-md hover:bg-accent transition-colors disabled:opacity-50"

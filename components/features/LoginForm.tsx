@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { saveAuth } from '../../lib/auth';
+import { useState, useEffect } from 'react';
+import { saveAuth, isAuthenticated } from '../../lib/auth';
 import { KeyRound, User, Loader2 } from 'lucide-react';
 
 export default function LoginForm() {
@@ -9,8 +9,19 @@ export default function LoginForm() {
   const [password, setPassword] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  // Автоматический вход для Nginx Auth (можно отключить, удалив этот useEffect)
+  useEffect(() => {
+    const skipLogin = true; // Установите в false, чтобы вернуть обычную форму
+    
+    if (skipLogin && !isAuthenticated()) {
+      setIsLoading(true);
+      // Сохраняем пустые или фиктивные данные, так как Nginx сам проверяет доступ
+      saveAuth('nginx', 'authorized');
+      window.location.reload();
+    }
+  }, []);
+
+  const handleSubmit = async (e: React.FormEvent) => {    e.preventDefault();
     setIsLoading(true);
     
     // Сохраняем данные (в реальном приложении здесь была бы проверка через API)
