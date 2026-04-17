@@ -37,11 +37,10 @@ export default function FileUploader() {
   const [showDiarize, setShowDiarize] = useState(false);
   const [minSpeakers, setMinSpeakers] = useState(1);
   const [maxSpeakers, setMaxSpeakers] = useState(10);
-  const [outputFormat, setOutputFormat] = useState<'plain' | 'srt'>('plain');
-  // Расширенные параметры
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const [chunkSize, setChunkSize] = useState(20);
-  const [batchSize, setBatchSize] = useState(8);
+  const outputFormat = 'plain';
+  // Расширенные параметры
+  const [chunkSize, setChunkSize] = useState(20);  const [batchSize, setBatchSize] = useState(8);
 
   const inputRef = useRef<HTMLInputElement>(null);
 

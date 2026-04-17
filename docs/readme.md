@@ -24,7 +24,7 @@
 
 Пользователь обращается к  домену, где Nginx Proxy Manager:
 - Отдаёт статические файлы фронтенда (https://v2t.lytar.ru).
-- Проксирует запросы к API whisperX (https://whisper.lytar.ru/api/*) с проверкой Basic Auth.
+- Проксирует запросы к API whisperX (https://whisper.lytar.ru/*) с проверкой Basic Auth.
 
 Веб-приложение загружается в браузере и взаимодействует напрямую с API whisperX, используя встроенную в браузер обработку Basic Auth.
 
