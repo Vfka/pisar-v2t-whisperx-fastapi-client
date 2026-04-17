@@ -4,7 +4,7 @@ services:
       context: .
       dockerfile: Dockerfile
       args:
-        - NEXT_PUBLIC_API_URL=https://whisper.lytar.ru/api
+        - NEXT_PUBLIC_API_URL=https://pisar.lytar.ru/api
     container_name: v2t-app
     restart: always
     ports:

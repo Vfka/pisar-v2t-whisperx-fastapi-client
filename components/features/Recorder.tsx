@@ -62,25 +62,20 @@ export default function Recorder() {
     const canvas = canvasRef.current;
     
     const updateLevel = () => {
-      if (!isRecording) {
-        setAudioLevel(0);
-        return;
-      }
-      
       analyser.getByteFrequencyData(dataArray);
       
-      // Расчет среднего уровня для индикатора
-      let sum = 0;
+      // Расчет максимальной амплитуды для лучшей отзывчивости
+      let max = 0;
       for (let i = 0; i < bufferLength; i++) {
-        sum += dataArray[i];
+        if (dataArray[i] > max) max = dataArray[i];
       }
-      const average = sum / bufferLength;
-      const level = Math.min(100, (average / 128) * 100);
+      
+      // Нормализуем: 0-255 -> 0-100
+      const level = (max / 255) * 100;
       setAudioLevel(level);
 
       // Отрисовка на канвасе (старая визуализация)
-      if (canvas) {
-        const ctx = canvas.getContext('2d');
+      if (canvas) {        const ctx = canvas.getContext('2d');
         if (ctx) {
           ctx.clearRect(0, 0, canvas.width, canvas.height);
           const barWidth = (canvas.width / bufferLength) * 2.5;
@@ -224,16 +219,23 @@ export default function Recorder() {
               onClick={isRecording ? stopRecording : startRecording}
               className={cn(
                 "relative z-10 w-24 h-24 rounded-full flex items-center justify-center transition-all shadow-xl border-4 border-background",
-                isRecording ? "bg-destructive text-white animate-pulse" : "bg-primary text-primary-foreground hover:scale-105 hover:shadow-primary/20"
+                isRecording ? "bg-red-400/80 text-white" : "bg-primary text-primary-foreground hover:scale-105 hover:shadow-primary/20"
               )}
+              style={isRecording ? { 
+                transform: `scale(${1 + (audioLevel / 200)})`,
+                transition: 'transform 0.1s ease-out'
+              } : undefined}
             >
-              {isRecording ? <Square className="w-10 h-10" /> : <Mic className="w-10 h-10" />}
+              {isRecording ? (
+                <Square className="w-10 h-10" />
+              ) : (
+                <Mic className="w-10 h-10" />
+              )}
             </button>          </div>
-          
+
           <div className="text-center space-y-2 w-full max-w-xs">
             <p className="text-2xl font-mono font-bold">{formatTime(recordingTime)}</p>
             
-            {/* Индикатор уровня сигнала */}
             {isRecording && (
               <div className="space-y-1">
                 <div className="h-4 w-full bg-muted rounded-full overflow-hidden flex gap-0.5 p-0.5">
@@ -247,133 +249,94 @@ export default function Recorder() {
                       else if (step <= 85) colorClass = "bg-yellow-500";
                       else colorClass = "bg-red-500";
                     }
-
+                    
                     return (
                       <div 
                         key={i} 
-                        className={cn("flex-1 rounded-sm transition-colors duration-75", colorClass)}
+                        className={cn("flex-1 rounded-sm transition-colors duration-200", colorClass)}
                       />
                     );
                   })}
                 </div>
-                <p className="text-[10px] text-muted-foreground uppercase tracking-wider">Уровень сигнала</p>
               </div>
             )}
-
-            <p className="text-sm text-muted-foreground">
-              {isRecording ? "Идет запись..." : "Нажмите, чтобы начать запись"}
-            </p>
           </div>
-
-          <canvas 
-            ref={canvasRef} 
-            width={300} 
-            height={60} 
-            className={cn("w-full max-w-xs h-16", !isRecording && "hidden")}
-          />
         </>
-      ) : (        <div className="w-full max-w-md space-y-6">
-          <div className="p-4 border rounded-lg bg-muted/50 flex items-center gap-4">
-            <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
-              <Play className="w-5 h-5 text-primary" />
-            </div>
-            <div className="flex-1">
-              <p className="text-sm font-medium">Запись готова</p>
-              <p className="text-xs text-muted-foreground">{formatTime(recordingTime)}</p>
+      ) : (
+        <div className="w-full max-w-md bg-card border rounded-2xl p-6 shadow-sm space-y-6">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                <Play className="w-6 h-6 text-primary" />
+              </div>
+              <div>
+                <h3 className="font-semibold">Запись готова</h3>
+                <p className="text-sm text-muted-foreground">{formatTime(recordingTime)}</p>
+              </div>
             </div>
             <audio src={audioUrl} controls className="hidden" id="audio-player" />
             <button 
-              onClick={() => (document.getElementById('audio-player') as HTMLAudioElement)?.play()}
-              className="p-2 hover:bg-accent rounded-full"
+              onClick={() => {
+                const audio = document.getElementById('audio-player') as HTMLAudioElement;
+                audio?.play();
+              }}
+              className="w-10 h-10 rounded-full bg-secondary flex items-center justify-center hover:bg-secondary/80 transition-colors"
             >
-              <Play className="w-4 h-4" />
+              <Play className="w-5 h-5" />
             </button>
           </div>
 
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <label className="text-xs font-medium uppercase text-muted-foreground">Язык</label>
-              <select 
+              <select
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
-                className="w-full p-2 rounded-md border bg-background text-sm"
+                className="w-full p-2 rounded-lg border bg-background text-sm outline-none focus:ring-2 focus:ring-primary"
               >
                 <option value="ru">Русский</option>
-                <option value="en">Английский</option>
-                <option value="uk">Украинский</option>
-                <option value="zh">Китайский</option>
+                <option value="en">English</option>
               </select>
             </div>
             <div className="space-y-2">
               <label className="text-xs font-medium uppercase text-muted-foreground">Модель</label>
-              <select 
+              <select
                 value={model}
                 onChange={(e) => setModel(e.target.value)}
-                className="w-full p-2 rounded-md border bg-background text-sm"
+                className="w-full p-2 rounded-lg border bg-background text-sm outline-none focus:ring-2 focus:ring-primary"
               >
-                <option value="tiny">tiny</option>
-                <option value="base">base</option>
-                <option value="small">small</option>
-                <option value="medium">medium</option>
-                <option value="large">large</option>
-                <option value="large-v1">large-v1</option>
-                <option value="large-v2">large-v2</option>
-                <option value="large-v3">large-v3</option>
-                <option value="large-v3-turbo">large-v3-turbo</option>
+                <option value="large-v3">Large V3 (Лучшая)</option>
+                <option value="medium">Medium</option>
+                <option value="base">Base (Быстрая)</option>
               </select>
             </div>
           </div>
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Язык</label>
-                <select 
-                  value={language} 
-                  onChange={(e) => setLanguage(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-border bg-background text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all"
-                >
-                  <option value="ru">Русский</option>
-                  <option value="en">English</option>
-                  <option value="auto">Авто</option>
-                </select>
-              </div>
-              <div className="space-y-2">
-                <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">Модель</label>
-                <select 
-                  value={model} 
-                  onChange={(e) => setModel(e.target.value)}
-                  className="w-full p-2.5 rounded-xl border border-border bg-background text-sm focus:ring-2 focus:ring-primary/20 outline-none transition-all"
-                >
-                  <option value="tiny">Быстрая (Tiny)</option>
-                  <option value="base">Базовая (Base)</option>
-                  <option value="large-v3">Точная (Large)</option>
-                </select>
-              </div>
-            </div>
 
-            <div className="flex gap-3 pt-2">
-              <button
-                onClick={deleteRecording}
-                disabled={isUploading}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 border border-border rounded-xl hover:bg-destructive/5 hover:text-destructive hover:border-destructive/20 transition-all disabled:opacity-50 font-medium"
-              >
-                <Trash2 className="w-4 h-4" />
-                <span>Удалить</span>
-              </button>
-              <button
-                onClick={handleUpload}
-                disabled={isUploading}
-                className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-primary text-primary-foreground rounded-xl hover:opacity-90 hover:shadow-lg hover:shadow-primary/20 transition-all disabled:opacity-50 font-medium"
-              >
-                {isUploading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <>
-                    <Send className="w-4 h-4" />
-                    <span>Отправить</span>
-                  </>
-                )}
-              </button>
-            </div>        </div>
+          <div className="flex gap-3 pt-2">
+            <button
+              onClick={deleteRecording}
+              disabled={isUploading}
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-3 border border-border rounded-xl hover:bg-destructive/5 hover:text-destructive hover:border-destructive/20 transition-all disabled:opacity-50 font-medium"
+            >
+              <Trash2 className="w-4 h-4" />
+              <span>Удалить</span>
+            </button>
+            <button
+              onClick={handleUpload}
+              disabled={isUploading}
+              className="flex-1 flex items-center justify-center gap-2 px-4 py-3 bg-primary text-primary-foreground rounded-xl hover:opacity-90 hover:shadow-lg hover:shadow-primary/20 transition-all disabled:opacity-50 font-medium"
+            >
+              {isUploading ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <>
+                  <Send className="w-4 h-4" />
+                  <span>Отправить</span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

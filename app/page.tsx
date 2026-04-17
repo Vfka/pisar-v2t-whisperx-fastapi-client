@@ -31,16 +31,19 @@ export default function Home() {
 
   return (
     <div className="space-y-8">
-      <header className="flex items-center justify-between border-b border-border/50 pb-6">
-        <div className="flex items-center gap-4">
-          <div className="relative w-16 h-16 bg-secondary rounded-full flex items-center justify-center border border-border shadow-inner">
-            <Feather className="w-8 h-8 text-primary" />
+      <header className="flex flex-col items-center border-b border-border/50 pb-6 relative">
+        <div className="flex flex-col items-center">
+          <div className="relative w-48 h-48">
+            <Image 
+              src="/logo.png" 
+              alt="Писарь - Голос в техст" 
+              fill
+              className="object-contain"
+              priority
+            />
           </div>
-          <div>
-            <h1 className="text-3xl font-serif font-bold tracking-tight text-primary">Писарь</h1>
-            <p className="text-xs uppercase tracking-widest text-muted-foreground font-medium">Голос в текст</p>
-          </div>
-        </div>        <div className="flex items-center gap-4">
+        </div>
+        <div className="absolute right-0 top-1/2 -translate-y-1/2 flex items-center gap-4">
           <button className="p-2 hover:bg-accent rounded-full transition-colors" title="Настройки">
             <Settings className="w-5 h-5" />
           </button>
@@ -53,7 +56,6 @@ export default function Home() {
           </button>
         </div>
       </header>
-
       <nav className="flex p-1.5 bg-secondary/50 backdrop-blur-sm border border-border/40 rounded-2xl max-w-md mx-auto shadow-sm">
         <button
           onClick={() => setActiveTab('upload')}
