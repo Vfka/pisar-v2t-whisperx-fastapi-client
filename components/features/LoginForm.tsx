@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { saveAuth } from '@/lib/auth';
+import { saveAuth } from '../../lib/auth';
 import { KeyRound, User, Loader2 } from 'lucide-react';
 
 export default function LoginForm() {

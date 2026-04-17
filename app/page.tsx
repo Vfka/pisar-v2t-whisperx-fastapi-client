@@ -2,13 +2,12 @@
 
 import { useState, useEffect } from 'react';
 import { Mic, Upload, History, Settings, LogOut } from 'lucide-react';
-import { isAuthenticated, clearAuth } from '@/lib/auth';
-import { cn } from '@/lib/utils';
-import LoginForm from '@/components/features/LoginForm';
-import Recorder from '@/components/features/Recorder';
-import FileUploader from '@/components/features/FileUploader';
-import TaskHistory from '@/components/features/TaskHistory';
-
+import { isAuthenticated, clearAuth } from '../lib/auth';
+import { cn } from '../lib/utils';
+import LoginForm from '../components/features/LoginForm';
+import Recorder from '../components/features/Recorder';
+import FileUploader from '../components/features/FileUploader';
+import TaskHistory from '../components/features/TaskHistory';
 export default function Home() {
   const [isAuth, setIsAuth] = useState(false);
   const [activeTab, setActiveTab] = useState<'upload' | 'record' | 'history'>('upload');

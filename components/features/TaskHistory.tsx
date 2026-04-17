@@ -14,10 +14,9 @@ import {
   Download,
   Loader2
 } from 'lucide-react';
-import { getTasks, updateTask, deleteTask, Task, addTask } from '@/lib/tasks';
-import { getAuthHeader } from '@/lib/auth';
-import { cn } from '@/lib/utils';
-
+import { getTasks, updateTask, deleteTask, Task, addTask } from '../../lib/tasks';
+import { getAuthHeader } from '../../lib/auth';
+import { cn } from '../../lib/utils';
 export default function TaskHistory() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -28,11 +27,10 @@ export default function TaskHistory() {
     const localTasks = getTasks();
     
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
+      const baseUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
       const response = await fetch(`${baseUrl}/task/all`, {
         headers: { 'Authorization': getAuthHeader() || '' }
-      });
-      
+      });      
       if (response.ok) {
         const data = await response.json();
         // data.tasks содержит список задач с сервера
@@ -62,11 +60,10 @@ export default function TaskHistory() {
 
   const checkStatus = async (taskId: string) => {
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
+      const baseUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
       const response = await fetch(`${baseUrl}/task/${taskId}`, {
         headers: { 'Authorization': getAuthHeader() || '' }
-      });
-      
+      });      
       if (!response.ok) return;
       
       const data = await response.json();
@@ -107,15 +104,14 @@ export default function TaskHistory() {
     e.stopPropagation();
     if (confirm('Удалить эту задачу из истории?')) {
       try {
-        const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
+        const baseUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
         const response = await fetch(`${baseUrl}/task/${id}/delete`, {
           method: 'DELETE',
           headers: { 
             'Authorization': getAuthHeader() || '',
             'accept': 'application/json'
           }
-        });
-        
+        });        
         if (response.ok) {
           deleteTask(id);
           setTasks(getTasks());

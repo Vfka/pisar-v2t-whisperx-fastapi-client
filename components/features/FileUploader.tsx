@@ -2,10 +2,9 @@
 
 import { useState, useRef } from 'react';
 import { Upload, FileAudio, X, Send, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
-import { getAuthHeader } from '@/lib/auth';
-import { addTask } from '@/lib/tasks';
-import { cn } from '@/lib/utils';
-
+import { getAuthHeader } from '../../lib/auth';
+import { addTask } from '../../lib/tasks';
+import { cn } from '../../lib/utils';
 type UploadStatus = 'idle' | 'uploading' | 'success' | 'error';
 
 export default function FileUploader() {
@@ -56,15 +55,14 @@ export default function FileUploader() {
     formData.append('file', file);
 
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
-      const url = new URL('/speech-to-text', baseUrl);
+      const baseUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
+      const url = new URL(`${baseUrl}/speech-to-text`);
+      
       url.searchParams.append('task', task);
       url.searchParams.append('language', language);
       url.searchParams.append('model', 'tiny');
       url.searchParams.append('device', 'cuda');
-      const response = await fetch(url.toString(), {
-        method: 'POST',
-        headers: {
+      const response = await fetch(url.toString(), {        method: 'POST',        headers: {
           'Authorization': getAuthHeader() || '',
         },
         body: formData,

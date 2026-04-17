@@ -2,10 +2,9 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { Mic, Square, Play, Trash2, Send, Loader2 } from 'lucide-react';
-import { getAuthHeader } from '@/lib/auth';
-import { addTask } from '@/lib/tasks';
-import { cn } from '@/lib/utils';
-
+import { getAuthHeader } from '../../lib/auth';
+import { addTask } from '../../lib/tasks';
+import { cn } from '../../lib/utils';
 export default function Recorder() {
   const [isRecording, setIsRecording] = useState(false);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
@@ -119,15 +118,14 @@ export default function Recorder() {
     const formData = new FormData();
     formData.append('file', audioBlob, 'recording.mp4');
     try {
-      const baseUrl = process.env.NEXT_PUBLIC_API_URL || '';
-      const url = new URL('/speech-to-text', baseUrl);
+      const baseUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
+      const url = new URL(`${baseUrl}/speech-to-text`);
       url.searchParams.append('task', 'transcribe');
       url.searchParams.append('language', 'ru');
       url.searchParams.append('model', 'tiny');
       url.searchParams.append('device', 'cuda');
 
-      const response = await fetch(url.toString(), {        method: 'POST',
-        headers: {
+      const response = await fetch(url.toString(), {        method: 'POST',        headers: {
           'Authorization': getAuthHeader() || '',
         },
         body: formData,

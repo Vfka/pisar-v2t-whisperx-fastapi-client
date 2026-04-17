@@ -1,0 +1,16 @@
+services:
+  v2t-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        - NEXT_PUBLIC_API_URL=https://whisper.lytar.ru/api
+    container_name: v2t-app
+    restart: always
+    ports:
+      - "3005:3001"
+    env_file:
+      - .env.local
+    environment:
+      - PORT=3001
+      - NODE_ENV=production
