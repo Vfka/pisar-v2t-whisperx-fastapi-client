@@ -80,16 +80,53 @@ services:
    ```
 2. Скопируйте полученный хеш в файл `users_database.yml`.
 
-### Настройка Nginx Proxy Manager
-Для того чтобы фронтенд отображал имя пользователя, добавьте в расширенную конфигурацию (Custom Locations) для `/` следующие строки:
+### Настройка Nginx Proxy Manager (NPM)
+
+Для корректной работы авторизации и отображения имени пользователя, выполните следующие шаги в панели NPM:
+
+1.  Откройте настройки вашего **Proxy Host**.
+2.  Перейдите на вкладку **Custom locations**.
+3.  Добавьте локацию `/` и вставьте в поле **Advanced Config** следующий код:
+
 ```nginx
+auth_request /authelia;
+
+# Редирект на страницу логина, если пользователь не авторизован
+error_page 401 =302 https://auth.lytar.ru/?rd=$scheme://$http_host$request_uri;
+
+# Получаем имя пользователя из Authelia
 auth_request_set $user $upstream_http_remote_user;
+
+# Пробрасываем имя пользователя на бэкенд
+proxy_set_header Remote-User $user;
+
+# Передаем имя пользователя фронтенду (для отображения в шапке)
 add_header Remote-User $user;
 add_header Access-Control-Expose-Headers "Remote-User";
-proxy_set_header Remote-User $user;
+
+# Стандартные настройки проксирования
+proxy_set_header Host $host;
+proxy_set_header X-Real-IP $remote_addr;
+proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+proxy_set_header X-Forwarded-Proto $scheme;
+```
+
+4.  Добавьте локацию `/authelia` (внутренняя проверка):
+    *   **Define Location:** `/authelia`
+    *   **Scheme:** `http`
+    *   **Forward IP:** IP вашего сервера с Authelia
+    *   **Forward Port:** `9091`
+    *   В **Advanced Config** для этой локации:
+```nginx
+internal;
+proxy_pass http://192.168.2.128:9091/api/verify; # Укажите ваш IP
+proxy_set_header Host $host;
+proxy_set_header Content-Length "";
+proxy_pass_request_body off;
 ```
 
 Подробную инструкцию по интеграции читайте в [PISAR_AUTH_GUIDE.md](docs/PISAR_AUTH_GUIDE.md).
+
 
 ## 📖 Дополнительно
 Подробности в папке `docs/`:
