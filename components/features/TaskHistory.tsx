@@ -16,7 +16,6 @@ import {
   FileCode
 } from 'lucide-react';
 import { getTasks, updateTask, deleteTask, Task, addTask } from '../../lib/tasks';
-import { getAuthHeader } from '../../lib/auth';
 import { cn } from '../../lib/utils';
 
 export default function TaskHistory() {
@@ -33,29 +32,28 @@ export default function TaskHistory() {
   };
 
   const loadTasks = async () => {
-    const localTasks = getTasks();
-    
     try {
       const baseUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
-      const response = await fetch(`${baseUrl}/task/all`, {
-        headers: { 'Authorization': getAuthHeader() || '' }
-      });      
+      const response = await fetch(`${baseUrl}/task/all`);      
       if (response.ok) {
         const data = await response.json();
         if (data.tasks && Array.isArray(data.tasks)) {
-          data.tasks.forEach((srvTask: any) => {
-            const exists = localTasks.find(t => t.id === srvTask.identifier);
-            if (!exists) {
-              addTask(srvTask.identifier, srvTask.file_name || 'Server Task');
-            }
-          });
+          const serverTasks: Task[] = data.tasks.map((srvTask: any) => ({
+            id: srvTask.identifier,
+            filename: srvTask.file_name || 'Server Task',
+            timestamp: srvTask.timestamp || Date.now(),
+            status: srvTask.status === 'failed' ? 'error' : 
+                    (srvTask.status === 'queued' || srvTask.status === 'processing') ? 'processing' : 
+                    srvTask.status || 'pending',
+            result: srvTask.result_text,
+            resultSrt: srvTask.result_srt
+          }));
+          setTasks(serverTasks);
         }
       }
     } catch (err) {
       console.error("Failed to fetch tasks from server:", err);
     }
-    
-    setTasks(getTasks());
   };
 
   useEffect(() => {
@@ -67,9 +65,7 @@ export default function TaskHistory() {
   const checkStatus = async (taskId: string) => {
     try {
       const baseUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
-      const response = await fetch(`${baseUrl}/task/${taskId}`, {
-        headers: { 'Authorization': getAuthHeader() || '' }
-      });      
+      const response = await fetch(`${baseUrl}/task/${taskId}`);      
       if (!response.ok) return;
       
       const data = await response.json();
@@ -100,21 +96,27 @@ export default function TaskHistory() {
             return `${i + 1}\n${formatTime(s.start)} --> ${formatTime(s.end)}\n${speaker}${s.text.trim()}\n`;
           }).join('\n');
         } else {
-          resultText = JSON.stringify(data.result, null, 2);
+          resultText = typeof data.result === 'string' ? data.result : JSON.stringify(data.result, null, 2);
         }
 
-        updateTask(taskId, { 
-          status: 'completed', 
+        setTasks(prev => prev.map(t => t.id === taskId ? {
+          ...t,
+          status: 'completed',
           result: resultText,
           resultSrt: resultSrt
-        });
+        } : t));
       } else if (data.status === 'failed') {
-        updateTask(taskId, { status: 'error', error: data.error || 'Ошибка обработки' });
+        setTasks(prev => prev.map(t => t.id === taskId ? {
+          ...t,
+          status: 'error',
+          error: data.error || 'Ошибка обработки'
+        } : t));
       } else if (data.status === 'processing' || data.status === 'queued') {
-        updateTask(taskId, { status: 'processing' });
+        setTasks(prev => prev.map(t => t.id === taskId ? {
+          ...t,
+          status: 'processing'
+        } : t));
       }
-      
-      setTasks(getTasks());
     } catch (err) {
       console.error(`Error checking status for ${taskId}:`, err);
     }
@@ -123,7 +125,11 @@ export default function TaskHistory() {
   const refreshStatuses = async () => {
     setIsRefreshing(true);
     const pendingTasks = tasks.filter(t => t.status === 'pending' || t.status === 'processing');
-    await Promise.all(pendingTasks.map(t => checkStatus(t.id)));
+    if (pendingTasks.length > 0) {
+      await Promise.all(pendingTasks.map(t => checkStatus(t.id)));
+    } else {
+      await loadTasks();
+    }
     setIsRefreshing(false);
   };
 
@@ -136,20 +142,17 @@ export default function TaskHistory() {
         const response = await fetch(`${baseUrl}/task/${id}/delete`, {
           method: 'DELETE',
           headers: { 
-            'Authorization': getAuthHeader() || '',
             'accept': 'application/json'
           }
         });        
         if (response.ok) {
-          deleteTask(id);
-          setTasks(getTasks());
+          setTasks(prev => prev.filter(t => t.id !== id));
         } else {
-          deleteTask(id);
-          setTasks(getTasks());
+          // Если на сервере не удалилось, все равно убираем из вида или выводим ошибку
+          setTasks(prev => prev.filter(t => t.id !== id));
         }
       } catch (err) {
-        deleteTask(id);
-        setTasks(getTasks());
+        setTasks(prev => prev.filter(t => t.id !== id));
       }
     }
   };

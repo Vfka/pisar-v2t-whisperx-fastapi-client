@@ -2,36 +2,55 @@
 
 import Image from 'next/image';
 import { useState, useEffect } from 'react';
-import { Mic, Upload, History, Settings, LogOut, Feather } from 'lucide-react';import { isAuthenticated, clearAuth } from '../lib/auth';
+import { Mic, Upload, History, Settings, LogOut, Feather, User } from 'lucide-react';
 import { cn } from '../lib/utils';
-import LoginForm from '../components/features/LoginForm';
 import Recorder from '../components/features/Recorder';
 import FileUploader from '../components/features/FileUploader';
 import TaskHistory from '../components/features/TaskHistory';
+
 export default function Home() {
-  const [isAuth, setIsAuth] = useState(false);
   const [activeTab, setActiveTab] = useState<'upload' | 'record' | 'history'>('upload');
+  const [username, setUsername] = useState<string>('');
 
   useEffect(() => {
-    setIsAuth(isAuthenticated());
+    const fetchUser = async () => {
+      try {
+        const baseUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
+        const response = await fetch(`${baseUrl}/task/all`);
+        if (response.ok) {
+          const userHeader = response.headers.get('Remote-User');
+          if (userHeader) setUsername(userHeader);
+        }
+      } catch (e) {
+        console.error(e);
+      }
+    };
+    fetchUser();
   }, []);
 
   const handleLogout = () => {
-    clearAuth();
-    window.location.reload();
+    window.location.href = 'https://auth.lytar.ru/logout?rd=https://pisar.lytar.ru';
   };
-
-  if (!isAuth) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[60vh]">
-        <LoginForm />
-      </div>
-    );
-  }
 
   return (
     <div className="space-y-2 md:space-y-4">
       <header className="flex flex-col items-center border-b border-border/50 pb-2 md:pb-4 relative">
+        <div className="absolute right-0 top-0 flex items-center gap-4">
+          {username && (
+            <div className="hidden md:flex items-center gap-2 text-sm text-muted-foreground bg-secondary/50 px-3 py-1.5 rounded-full border border-border/40">
+              <User className="w-3.5 h-3.5" />
+              <span className="font-medium">{username}</span>
+            </div>
+          )}
+          <button
+            onClick={handleLogout}
+            className="p-2 text-muted-foreground hover:text-primary transition-colors flex items-center gap-2 text-sm font-medium"
+            title="Выйти"
+          >
+            <LogOut className="w-4 h-4" />
+            <span className="hidden md:inline">Выйти</span>
+          </button>
+        </div>
         <div className="flex flex-col items-center">
           <div className="relative w-48 h-48 md:w-64 md:h-64 -mt-6 md:-mt-8 flex items-center justify-center">
             <Image 

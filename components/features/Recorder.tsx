@@ -2,7 +2,6 @@
 
 import { useState, useRef, useEffect } from 'react';
 import { Mic, Square, Play, Trash2, Send, Loader2, Settings } from 'lucide-react';
-import { getAuthHeader } from '../../lib/auth';
 import { addTask } from '../../lib/tasks';
 import { cn } from '../../lib/utils';
 
@@ -166,9 +165,8 @@ export default function Recorder() {
       url.searchParams.append('language', language);
       url.searchParams.append('model', model);
       url.searchParams.append('device', 'cuda');
-      const response = await fetch(url.toString(), {        method: 'POST',        headers: {
-          'Authorization': getAuthHeader() || '',
-        },
+      const response = await fetch(url.toString(), {
+        method: 'POST',
         body: formData,
       });
 

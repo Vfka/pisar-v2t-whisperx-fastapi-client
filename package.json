@@ -1,6 +1,6 @@
 {
   "name": "pisar-for-whisperx-fastapi",
-  "version": "1.0.4",  "private": true,  "scripts": {
+  "version": "1.0.5",  "private": true,  "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

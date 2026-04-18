@@ -5,7 +5,6 @@ import {
   Upload, FileAudio, X, Send, Loader2,
   CheckCircle2, AlertCircle, ChevronDown, ChevronUp,
 } from 'lucide-react';
-import { getAuthHeader } from '../../lib/auth';
 import { addTask } from '../../lib/tasks';
 import { cn } from '../../lib/utils';
 
@@ -126,9 +125,6 @@ export default function FileUploader() {
 
       const response = await fetch(url.toString(), {
         method: 'POST',
-        headers: {
-          'Authorization': getAuthHeader() || '',
-        },
         body: formData,
       });
 
