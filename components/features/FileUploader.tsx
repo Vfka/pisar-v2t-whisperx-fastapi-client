@@ -44,8 +44,8 @@ export default function FileUploader() {
   const [minSpeakers, setMinSpeakers] = useState(1);
   const [maxSpeakers, setMaxSpeakers] = useState(10);
   const [showAdvanced, setShowAdvanced] = useState(false);
-  const outputFormat = 'plain';
-  // Расширенные параметры
+  const [model, setModel] = useState(DEFAULT_MODEL);
+  const outputFormat = 'plain';  // Расширенные параметры
   const [chunkSize, setChunkSize] = useState(20);  const [batchSize, setBatchSize] = useState(8);
 
   const inputRef = useRef<HTMLInputElement>(null);
@@ -113,9 +113,8 @@ export default function FileUploader() {
       const url = new URL(`${baseUrl}/speech-to-text`);
       url.searchParams.append('task', 'transcribe');
       url.searchParams.append('language', language);
-      url.searchParams.append('model', DEFAULT_MODEL);
-      url.searchParams.append('device', 'cuda');      url.searchParams.append('output', outputFormat);
-      url.searchParams.append('chunk_size', String(chunkSize));
+      url.searchParams.append('model', model);
+      url.searchParams.append('device', 'cuda');      url.searchParams.append('output', outputFormat);      url.searchParams.append('chunk_size', String(chunkSize));
       url.searchParams.append('batch_size', String(batchSize));
       if (diarize) {
         url.searchParams.append('diarize', 'true');
@@ -293,8 +292,23 @@ export default function FileUploader() {
             </button>
             {showAdvanced && (
               <div className="px-4 pb-4 space-y-4 border-t border-border/40 pt-3">
-                <p className="text-xs text-muted-foreground">
-                  Размер чанка влияет на потребление памяти, размер батча — на скорость обработки.
+                {/* Выбор модели */}
+                <div className="space-y-1.5">
+                  <label className="text-xs font-medium uppercase text-muted-foreground">Модель Whisper</label>
+                  <select
+                    value={model}
+                    onChange={(e) => setModel(e.target.value)}
+                    className="w-full p-2 rounded-lg border border-border/60 bg-background text-sm focus:ring-2 focus:ring-primary outline-none"
+                  >
+                    <option value="large-v3">large-v3 (Лучшая)</option>
+                    <option value="large-v2">large-v2</option>
+                    <option value="medium">medium (Быстрая)</option>
+                    <option value="small">small</option>
+                    <option value="base">base</option>
+                    <option value="tiny">tiny</option>
+                  </select>
+                </div>
+                <p className="text-xs text-muted-foreground">                  Размер чанка влияет на потребление памяти, размер батча — на скорость обработки.
                 </p>
                 <div className="flex gap-4">
                   <div className="space-y-1">
