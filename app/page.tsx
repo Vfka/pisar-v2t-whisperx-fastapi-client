@@ -15,14 +15,36 @@ export default function Home() {
   useEffect(() => {
     const fetchUser = async () => {
       try {
+        // Сначала проверяем заголовки текущей страницы
+        // (многие браузеры не дают читать заголовки текущего документа через JS, 
+        // поэтому запрос к / все равно надежнее)
+        const response = await fetch(window.location.origin, { method: 'HEAD' });
+        
+        const user = response.headers.get('Remote-User') || 
+                     response.headers.get('remote-user') ||
+                     response.headers.get('X-Remote-User');
+        
+        if (user) {
+          console.log("User found in headers:", user);
+          setUsername(user);
+          localStorage.setItem('user_name', user);
+          return;
+        }
+
+        // Если на главной не нашли, пробуем API
         const baseUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
-        const response = await fetch(`${baseUrl}/task/all`);
-        if (response.ok) {
-          const userHeader = response.headers.get('Remote-User');
-          if (userHeader) setUsername(userHeader);
+        const apiRes = await fetch(`${baseUrl}/task/all`);
+        const apiUser = apiRes.headers.get('Remote-User') || apiRes.headers.get('remote-user');
+        
+        if (apiUser) {
+          setUsername(apiUser);
+          localStorage.setItem('user_name', apiUser);
+        } else {
+          const saved = localStorage.getItem('user_name');
+          if (saved) setUsername(saved);
         }
       } catch (e) {
-        console.error(e);
+        console.error("Ошибка при получении пользователя:", e);
       }
     };
     fetchUser();
