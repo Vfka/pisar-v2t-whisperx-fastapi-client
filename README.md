@@ -4,7 +4,7 @@
 
 ## 🚀 О проекте
 
-**Pisar** — это фронтенд на Next.js, специально разработанный для взаимодействия с [whisperX-fastapi](https://github.com/allseeteam/whisperx-fastapi). 
+**Pisar** — это фронтенд на Next.js, специально разработанный для взаимодействия с [whisperX-FastAPI](https://github.com/pavelzbornik/whisperX-FastAPI). 
 
 ### Основные возможности:
 - **Запись и загрузка:** Запись с микрофона и загрузка файлов (MP3, WAV, OGG и др.).
