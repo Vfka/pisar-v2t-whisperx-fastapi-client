@@ -49,6 +49,48 @@ npm install
 npm run dev
 ```
 
+## 🔐 Авторизация и безопасность
+
+Для защиты приложения и обеспечения персональной истории задач рекомендуется использовать **Authelia** в связке с **Nginx Proxy Manager (NPM)**.
+
+### Рекомендуемая схема (Authelia)
+Приложение настроено на получение идентификатора пользователя через заголовок `Remote-User`, который проставляет прокси-сервер после успешной авторизации.
+
+#### Пример Docker Compose для Authelia:
+```yaml
+services:
+  authelia:
+    image: authelia/authelia
+    container_name: authelia
+    volumes:
+      - ./authelia:/config
+    networks:
+      - proxy
+    environment:
+      - TZ=Europe/Moscow
+    restart: unless-stopped
+```
+
+### ⚠️ Важное замечание по паролям
+Стандартные пароли в конфигурационных файлах могут работать нестабильно. **Рекомендуется генерировать хеш пароля вручную** внутри контейнера Authelia:
+
+1. Запустите команду генерации:
+   ```bash
+   docker exec -it authelia authelia hash-password "ваш_пароль"
+   ```
+2. Скопируйте полученный хеш в файл `users_database.yml`.
+
+### Настройка Nginx Proxy Manager
+Для того чтобы фронтенд отображал имя пользователя, добавьте в расширенную конфигурацию (Custom Locations) для `/` следующие строки:
+```nginx
+auth_request_set $user $upstream_http_remote_user;
+add_header Remote-User $user;
+add_header Access-Control-Expose-Headers "Remote-User";
+proxy_set_header Remote-User $user;
+```
+
+Подробную инструкцию по интеграции читайте в [PISAR_AUTH_GUIDE.md](docs/PISAR_AUTH_GUIDE.md).
+
 ## 📖 Дополнительно
 Подробности в папке `docs/`:
 - [Архитектура](docs/architecture.md)
