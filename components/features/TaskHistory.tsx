@@ -33,29 +33,67 @@ export default function TaskHistory() {
 
   const loadTasks = async () => {
     try {
-      const baseUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
-      const response = await fetch(`${baseUrl}/task/all`);      
-      if (response.ok) {
-        const data = await response.json();
-        if (data.tasks && Array.isArray(data.tasks)) {
-          const serverTasks: Task[] = data.tasks.map((srvTask: any) => ({
-            id: srvTask.identifier,
-            filename: srvTask.file_name || 'Server Task',
-            timestamp: srvTask.timestamp || Date.now(),
-            status: srvTask.status === 'failed' ? 'error' : 
-                    (srvTask.status === 'queued' || srvTask.status === 'processing') ? 'processing' : 
-                    srvTask.status || 'pending',
-            result: srvTask.result_text,
-            resultSrt: srvTask.result_srt
-          }));
-          setTasks(serverTasks);
-        }
+      // 1. Сначала получаем список ID задач из нашей SQLite
+      const dbResponse = await fetch('/internal-api/tasks');
+      if (!dbResponse.ok) throw new Error('Failed to fetch tasks from DB');
+      const { tasks: dbTasks } = await dbResponse.json();      
+      if (!dbTasks || dbTasks.length === 0) {
+        setTasks([]);
+        return;
       }
+
+      // 2. Для каждой задачи из БД запрашиваем актуальный статус с основного бэкенда
+      const baseUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
+      
+      const updatedTasks = await Promise.all(dbTasks.map(async (dbTask: any) => {
+        try {
+          const response = await fetch(`${baseUrl}/task/${dbTask.id}`);
+          if (response.ok) {
+            const data = await response.json();
+            
+            // Парсинг текста из сегментов (как в checkStatus)
+            let resultText = '';
+            if (data.result && data.result.segments) {
+              const segments = data.result.segments;
+              resultText = segments.reduce((acc: string, s: any, i: number) => {
+                const prev = segments[i - 1];
+                const pause = prev ? s.start - prev.end : 0;
+                const speaker = s.speaker ? `[Speaker ${s.speaker}]: ` : '';
+                const separator = pause > 1.5 ? '\n\n' : ' ';
+                return i === 0 ? `${speaker}${s.text.trim()}` : `${acc}${separator}${speaker}${s.text.trim()}`;
+              }, '');
+            } else {
+              resultText = typeof data.result === 'string' ? data.result : 
+                           data.result_text || JSON.stringify(data.result || '', null, 2);
+            }
+
+            return {
+              id: dbTask.id,
+              filename: dbTask.filename || 'Server Task',
+              timestamp: dbTask.timestamp,
+              status: data.status === 'failed' ? 'error' : 
+                      (data.status === 'queued' || data.status === 'processing') ? 'processing' : 
+                      data.status || 'pending',
+              result: resultText,
+              resultSrt: data.result_srt
+            };          }
+        } catch (e) {
+          console.error(`Error fetching task ${dbTask.id}:`, e);
+        }
+        // Если не удалось получить данные с бэкенда, возвращаем данные из БД
+        return {
+          id: dbTask.id,
+          filename: dbTask.filename,
+          timestamp: dbTask.timestamp,
+          status: dbTask.status || 'pending'
+        };
+      }));
+
+      setTasks(updatedTasks as Task[]);
     } catch (err) {
-      console.error("Failed to fetch tasks from server:", err);
+      console.error("Failed to load tasks:", err);
     }
   };
-
   useEffect(() => {
     loadTasks();
     const interval = setInterval(refreshStatuses, 30000);

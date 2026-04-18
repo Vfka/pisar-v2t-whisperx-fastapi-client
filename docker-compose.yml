@@ -19,3 +19,5 @@ services:
       - NEXT_PUBLIC_API_URL=https://pisar.lytar.ru/api
       - NEXT_PUBLIC_DEFAULT_MODEL=large-v3
       - NEXT_PUBLIC_AVAILABLE_LANGUAGES=ru:Русский,en:Английский,uk:Украинский,zh:Китайский,de:Немецкий,fr:Французский,es:Испанский
+    volumes:
+      - ./database.sqlite:/app/database.sqlite

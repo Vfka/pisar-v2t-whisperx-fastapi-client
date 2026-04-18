@@ -137,9 +137,19 @@ export default function FileUploader() {
 
       const data = await response.json();
       const taskId = data.identifier || data.task_id;
+      
+      // Сохраняем в серверную БД
+      try {
+        await fetch('/internal-api/tasks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: taskId, filename: file.name })
+        });
+      } catch (dbErr) {        console.error('Failed to save task to DB:', dbErr);
+      }
+
       addTask(taskId, file.name);
-      setStatus('success');
-    } catch (err: any) {
+      setStatus('success');    } catch (err: any) {
       setErrorMsg(err.message || 'Неизвестная ошибка');
       setStatus('error');
     }

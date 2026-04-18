@@ -174,10 +174,21 @@ export default function Recorder() {
       
       const data = await response.json();
       const taskId = data.identifier || data.task_id;
+      
+      // Сохраняем в серверную БД
+      try {
+        await fetch('/internal-api/tasks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: taskId, filename: 'Голосовая запись' })
+        });
+      } catch (dbErr) {        console.error('Failed to save task to DB:', dbErr);
+      }
+
       addTask(taskId, 'Голосовая запись');
       alert(`Задача создана! ID: ${taskId}`);
-      deleteRecording();    } catch (err) {
-      console.error(err);
+      deleteRecording();
+    } catch (err) {      console.error(err);
       alert('Ошибка при отправке на сервер');
     } finally {
       setIsUploading(false);
