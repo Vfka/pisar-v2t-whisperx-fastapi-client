@@ -6,6 +6,7 @@ export interface Task {
   result?: string;
   resultSrt?: string;
   error?: string;
+  processing_time?: number;
 }
 
 const STORAGE_KEY = 'whisper_tasks';

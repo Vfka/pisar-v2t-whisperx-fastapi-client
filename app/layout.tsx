@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Писарь - Голос в техст",
-  description: "Веб-клиент для WhisperX API с возможностью записи и загрузки файлов",
+  title: 'Pisar (V2T) — WhisperX Fast Transcription',
+  description: 'Modern web interface for WhisperX transcription system',
+  icons: {
+    icon: '/logo.png',
+  },
 };
 export default function RootLayout({
   children,

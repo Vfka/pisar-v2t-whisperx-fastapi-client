@@ -29,11 +29,21 @@ export default function Recorder() {
   useEffect(() => {
     const getDevices = async () => {
       try {
+        // Сначала запрашиваем доступ, чтобы браузер открыл названия устройств
+        await navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+          stream.getTracks().forEach(track => track.stop());
+        }).catch(() => {});
+
         const allDevices = await navigator.mediaDevices.enumerateDevices();
         const audioDevices = allDevices.filter(device => device.kind === 'audioinput');
         setDevices(audioDevices);
-        if (audioDevices.length > 0 && !selectedDeviceId) {
-          setSelectedDeviceId(audioDevices[0].deviceId);
+        
+        // Если текущий выбранный ID пустой или его нет в списке, выбираем первый доступный
+        if (audioDevices.length > 0) {
+          const exists = audioDevices.some(d => d.deviceId === selectedDeviceId);
+          if (!selectedDeviceId || !exists) {
+            setSelectedDeviceId(audioDevices[0].deviceId);
+          }
         }
       } catch (err) {
         console.error("Error enumerating devices:", err);
@@ -44,7 +54,6 @@ export default function Recorder() {
     navigator.mediaDevices.addEventListener('devicechange', getDevices);
     return () => navigator.mediaDevices.removeEventListener('devicechange', getDevices);
   }, [selectedDeviceId]);
-
   // Визуализация волны и уровня
   const startVisualization = (stream: MediaStream) => {
     const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
@@ -154,10 +163,20 @@ export default function Recorder() {
 
   const handleUpload = async () => {
     if (!audioBlob) return;
+
+    // Автоматическое скачивание файла сразу при нажатии
+    const downloadUrl = URL.createObjectURL(audioBlob);
+    const link = document.createElement('a');
+    link.href = downloadUrl;
+    link.download = `recording_${new Date().getTime()}.mp4`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(downloadUrl);
+
     setIsUploading(true);
     
-    const formData = new FormData();
-    formData.append('file', audioBlob, 'recording.mp4');
+    const formData = new FormData();    formData.append('file', audioBlob, 'recording.mp4');
     try {
       const baseUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
       const url = new URL(`${baseUrl}/speech-to-text`);
@@ -174,10 +193,21 @@ export default function Recorder() {
       
       const data = await response.json();
       const taskId = data.identifier || data.task_id;
+      
+      // Сохраняем в серверную БД
+      try {
+        await fetch('/internal-api/tasks', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: taskId, filename: 'Голосовая запись' })
+        });
+      } catch (dbErr) {        console.error('Failed to save task to DB:', dbErr);
+      }
+
       addTask(taskId, 'Голосовая запись');
       alert(`Задача создана! ID: ${taskId}`);
-      deleteRecording();    } catch (err) {
-      console.error(err);
+      deleteRecording();
+    } catch (err) {      console.error(err);
       alert('Ошибка при отправке на сервер');
     } finally {
       setIsUploading(false);

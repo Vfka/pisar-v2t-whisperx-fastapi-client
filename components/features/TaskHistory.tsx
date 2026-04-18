@@ -33,30 +33,101 @@ export default function TaskHistory() {
 
   const loadTasks = async () => {
     try {
-      const baseUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
-      const response = await fetch(`${baseUrl}/task/all`);      
-      if (response.ok) {
-        const data = await response.json();
-        if (data.tasks && Array.isArray(data.tasks)) {
-          const serverTasks: Task[] = data.tasks.map((srvTask: any) => ({
-            id: srvTask.identifier,
-            filename: srvTask.file_name || 'Server Task',
-            timestamp: srvTask.timestamp || Date.now(),
-            status: srvTask.status === 'failed' ? 'error' : 
-                    (srvTask.status === 'queued' || srvTask.status === 'processing') ? 'processing' : 
-                    srvTask.status || 'pending',
-            result: srvTask.result_text,
-            resultSrt: srvTask.result_srt
-          }));
-          setTasks(serverTasks);
-        }
+      // 1. Сначала получаем список ID задач из нашей SQLite
+      const dbResponse = await fetch('/internal-api/tasks');
+      if (!dbResponse.ok) throw new Error('Failed to fetch tasks from DB');
+      const { tasks: dbTasks } = await dbResponse.json();      
+      if (!dbTasks || dbTasks.length === 0) {
+        setTasks([]);
+        return;
       }
-    } catch (err) {
-      console.error("Failed to fetch tasks from server:", err);
-    }
-  };
 
-  useEffect(() => {
+      // 2. Для каждой задачи из БД запрашиваем актуальный статус с основного бэкенда
+      const baseUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
+      
+      const updatedTasks = await Promise.all(dbTasks.map(async (dbTask: any) => {
+        try {
+          const response = await fetch(`${baseUrl}/task/${dbTask.id}`);
+          if (response.ok) {
+            const data = await response.json();
+            
+            // Парсинг текста: каждый сегмент с новой строки
+            let resultText = '';
+            let resultSrt = '';
+            
+            if (data.result && data.result.segments) {
+              const segments = data.result.segments;
+              
+              resultText = segments.map((s: any) => {
+                const speaker = s.speaker ? `(${s.speaker}) ` : '';
+                return `${speaker}${s.text.trim()}`;
+              }).join('\n');
+
+              // Генерируем SRT если его нет в ответе
+              if (data.result_srt) {
+                resultSrt = data.result_srt;
+              } else {
+                const formatTime = (seconds: number) => {
+                  const date = new Date(0);
+                  date.setSeconds(seconds);
+                  const ms = Math.floor((seconds % 1) * 1000);
+                  return date.toISOString().substr(11, 8).replace('.', ',') + ',' + ms.toString().padStart(3, '0');
+                };
+                resultSrt = segments.map((s: any, i: number) => {
+                  const speaker = s.speaker ? `[${s.speaker}] ` : '';
+                  return `${i + 1}\n${formatTime(s.start)} --> ${formatTime(s.end)}\n${speaker}${s.text.trim()}\n`;
+                }).join('\n');
+              }
+            } else {
+              resultText = typeof data.result === 'string' ? data.result : 
+                           data.result_text || JSON.stringify(data.result || '', null, 2);
+              resultSrt = data.result_srt || '';
+            }
+
+            const processingTime = data.duration || (data.metadata && data.metadata.duration);
+
+            // Если задача завершена и в БД еще нет времени обработки, обновляем БД
+            if (data.status === 'completed' && processingTime && !dbTask.processing_time) {
+              fetch('/internal-api/tasks', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  id: dbTask.id,
+                  status: 'completed',
+                  processing_time: processingTime
+                })
+              }).catch(err => console.error('Failed to update task in DB:', err));
+            }
+
+            return {
+              id: dbTask.id,
+              filename: dbTask.filename || 'Server Task',
+              timestamp: dbTask.timestamp,
+              status: data.status === 'failed' ? 'error' : 
+                      (data.status === 'queued' || data.status === 'processing') ? 'processing' : 
+                      data.status || 'pending',
+              result: resultText,
+              resultSrt: resultSrt,
+              processing_time: processingTime || dbTask.processing_time
+            };
+          }
+        } catch (e) {
+          console.error(`Error fetching task ${dbTask.id}:`, e);
+        }
+        // Если не удалось получить данные с бэкенда, возвращаем данные из БД
+        return {
+          id: dbTask.id,
+          filename: dbTask.filename,
+          timestamp: dbTask.timestamp,
+          status: dbTask.status || 'pending'
+        };
+      }));
+
+      setTasks(updatedTasks as Task[]);
+    } catch (err) {
+      console.error("Failed to load tasks:", err);
+    }
+  };  useEffect(() => {
     loadTasks();
     const interval = setInterval(refreshStatuses, 30000);
     return () => clearInterval(interval);
@@ -73,20 +144,29 @@ export default function TaskHistory() {
       if (data.status === 'completed') {
         let resultText = '';
         let resultSrt = '';
+        const processingTime = data.duration || (data.metadata && data.metadata.duration);
+
+        // Обновляем в нашей БД
+        fetch('/internal-api/tasks', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            id: taskId,
+            status: 'completed',
+            processing_time: processingTime
+          })
+        }).catch(err => console.error('Failed to update task in DB:', err));
         
         if (data.result && data.result.segments) {
           const segments = data.result.segments;
           
-          resultText = segments.reduce((acc: string, s: any, i: number) => {
-            const prev = segments[i - 1];
-            const pause = prev ? s.start - prev.end : 0;
-            const speaker = s.speaker ? `[Speaker ${s.speaker}]: ` : '';
-            const separator = pause > 1.5 ? '\n\n' : ' ';
-            return i === 0 ? `${speaker}${s.text.trim()}` : `${acc}${separator}${speaker}${s.text.trim()}`;
-          }, '');
+          // Каждый сегмент с новой строки
+          resultText = segments.map((s: any) => {
+            const speaker = s.speaker ? `(${s.speaker}) ` : '';
+            return `${speaker}${s.text.trim()}`;
+          }).join('\n');
 
-          resultSrt = segments.map((s: any, i: number) => {
-            const formatTime = (seconds: number) => {
+          resultSrt = segments.map((s: any, i: number) => {            const formatTime = (seconds: number) => {
               const date = new Date(0);
               date.setSeconds(seconds);
               const ms = Math.floor((seconds % 1) * 1000);
@@ -138,25 +218,28 @@ export default function TaskHistory() {
     e.stopPropagation();
     if (confirm('Удалить эту задачу из истории?')) {
       try {
+        // 1. Удаляем из основного бэкенда (Whisper)
         const baseUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
-        const response = await fetch(`${baseUrl}/task/${id}/delete`, {
+        await fetch(`${baseUrl}/task/${id}/delete`, {
           method: 'DELETE',
-          headers: { 
-            'accept': 'application/json'
-          }
-        });        
-        if (response.ok) {
-          setTasks(prev => prev.filter(t => t.id !== id));
-        } else {
-          // Если на сервере не удалилось, все равно убираем из вида или выводим ошибку
-          setTasks(prev => prev.filter(t => t.id !== id));
-        }
+          headers: { 'accept': 'application/json' }
+        });
+
+        // 2. Удаляем из нашей локальной SQLite
+        await fetch(`/internal-api/tasks?id=${id}`, {
+          method: 'DELETE'
+        });
+
+        // 3. Удаляем из локального хранилища (если используется) и обновляем стейт
+        deleteTask(id);
+        setTasks(prev => prev.filter(t => t.id !== id));
       } catch (err) {
+        console.error('Error deleting task:', err);
+        // В случае ошибки все равно убираем из списка для пользователя
         setTasks(prev => prev.filter(t => t.id !== id));
       }
     }
   };
-
   const downloadResult = (task: Task) => {
     const format = viewFormat[task.id] || 'plain';
     const content = format === 'srt' ? task.resultSrt : task.result;
@@ -234,6 +317,12 @@ export default function TaskHistory() {
                     <span className="text-[10px] text-muted-foreground font-mono uppercase bg-secondary/30 px-1.5 py-0.5 rounded">
                       {task.id.slice(0, 8)}
                     </span>
+                    {task.processing_time && (
+                      <span className="text-[10px] text-green-600 font-medium bg-green-500/10 px-1.5 py-0.5 rounded flex items-center gap-1">
+                        <Clock className="w-2.5 h-2.5" />
+                        {task.processing_time.toFixed(1)}с
+                      </span>
+                    )}
                   </div>
                   <p className="text-xs text-muted-foreground font-medium mt-0.5">
                     {new Date(task.timestamp).toLocaleString('ru-RU')}
