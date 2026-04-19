@@ -13,21 +13,22 @@ import {
   Download,
   Loader2,
   FileText,
-  FileCode
-} from 'lucide-react';
-import { getTasks, updateTask, deleteTask, Task, addTask } from '../../lib/tasks';
+  FileCode,
+  Copy,
+  Check
+} from 'lucide-react';import { getTasks, updateTask, deleteTask, Task, addTask } from '../../lib/tasks';
 import { cn } from '../../lib/utils';
 
 export default function TaskHistory() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const [viewFormat, setViewFormat] = useState<Record<string, 'plain' | 'srt'>>({});
+  const [viewFormat, setViewFormat] = useState<Record<string, 'plain' | 'speaker' | 'srt'>>({});
+  const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const toggleFormat = (taskId: string) => {
-    setViewFormat(prev => ({
+  const toggleFormat = (taskId: string, format: 'plain' | 'speaker' | 'srt') => {    setViewFormat(prev => ({
       ...prev,
-      [taskId]: prev[taskId] === 'srt' ? 'plain' : 'srt'
+      [taskId]: format
     }));
   };
 
@@ -53,12 +54,15 @@ export default function TaskHistory() {
             
             // Парсинг текста: каждый сегмент с новой строки
             let resultText = '';
+            let resultSpeaker = '';
             let resultSrt = '';
             
             if (data.result && data.result.segments) {
               const segments = data.result.segments;
               
-              resultText = segments.map((s: any) => {
+              resultText = segments.map((s: any) => s.text.trim()).join('\n');
+              
+              resultSpeaker = segments.map((s: any) => {
                 const speaker = s.speaker ? `(${s.speaker}) ` : '';
                 return `${speaker}${s.text.trim()}`;
               }).join('\n');
@@ -81,6 +85,7 @@ export default function TaskHistory() {
             } else {
               resultText = typeof data.result === 'string' ? data.result : 
                            data.result_text || JSON.stringify(data.result || '', null, 2);
+              resultSpeaker = resultText;
               resultSrt = data.result_srt || '';
             }
 
@@ -107,6 +112,7 @@ export default function TaskHistory() {
                       (data.status === 'queued' || data.status === 'processing') ? 'processing' : 
                       data.status || 'pending',
               result: resultText,
+              resultSpeaker: resultSpeaker,
               resultSrt: resultSrt,
               processing_time: processingTime || dbTask.processing_time
             };
@@ -143,6 +149,7 @@ export default function TaskHistory() {
       
       if (data.status === 'completed') {
         let resultText = '';
+        let resultSpeaker = '';
         let resultSrt = '';
         const processingTime = data.duration || (data.metadata && data.metadata.duration);
 
@@ -161,7 +168,9 @@ export default function TaskHistory() {
           const segments = data.result.segments;
           
           // Каждый сегмент с новой строки
-          resultText = segments.map((s: any) => {
+          resultText = segments.map((s: any) => s.text.trim()).join('\n');
+          
+          resultSpeaker = segments.map((s: any) => {
             const speaker = s.speaker ? `(${s.speaker}) ` : '';
             return `${speaker}${s.text.trim()}`;
           }).join('\n');
@@ -177,15 +186,16 @@ export default function TaskHistory() {
           }).join('\n');
         } else {
           resultText = typeof data.result === 'string' ? data.result : JSON.stringify(data.result, null, 2);
+          resultSpeaker = resultText;
         }
 
         setTasks(prev => prev.map(t => t.id === taskId ? {
           ...t,
           status: 'completed',
           result: resultText,
+          resultSpeaker: resultSpeaker,
           resultSrt: resultSrt
-        } : t));
-      } else if (data.status === 'failed') {
+        } : t));      } else if (data.status === 'failed') {
         setTasks(prev => prev.map(t => t.id === taskId ? {
           ...t,
           status: 'error',
@@ -240,9 +250,20 @@ export default function TaskHistory() {
       }
     }
   };
+  const copyToClipboard = (task: Task) => {
+    const format = viewFormat[task.id] || 'plain';
+    const content = format === 'srt' ? task.resultSrt : (format === 'speaker' ? task.resultSpeaker : task.result);
+    if (!content) return;
+
+    navigator.clipboard.writeText(content).then(() => {
+      setCopiedId(task.id);
+      setTimeout(() => setCopiedId(null), 2000);
+    });
+  };
+
   const downloadResult = (task: Task) => {
     const format = viewFormat[task.id] || 'plain';
-    const content = format === 'srt' ? task.resultSrt : task.result;
+    const content = format === 'srt' ? task.resultSrt : (format === 'speaker' ? task.resultSpeaker : task.result);
     if (!content) return;
     
     const blob = new Blob([content], { type: 'text/plain' });
@@ -255,7 +276,6 @@ export default function TaskHistory() {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   };
-
   if (tasks.length === 0) {
     return (
       <div className="text-center py-12">
@@ -346,21 +366,30 @@ export default function TaskHistory() {
                   <div className="mt-4 space-y-3">
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-semibold uppercase text-muted-foreground">Результат</span>
                         {task.status === 'completed' && (
                           <div className="flex bg-background border rounded-md p-0.5">
                             <button 
-                              onClick={(e) => { e.stopPropagation(); if(format !== 'plain') toggleFormat(task.id); }}
+                              onClick={(e) => { e.stopPropagation(); if(format !== 'plain') toggleFormat(task.id, 'plain'); }}
                               className={cn(
                                 "px-2 py-1 text-[10px] rounded-sm transition-colors flex items-center gap-1",
                                 format === 'plain' ? "bg-primary text-primary-foreground" : "hover:bg-accent"
                               )}
                             >
                               <FileText className="w-3 h-3" />
-                              TEXT
+                              TXT
                             </button>
                             <button 
-                              onClick={(e) => { e.stopPropagation(); if(format !== 'srt') toggleFormat(task.id); }}
+                              onClick={(e) => { e.stopPropagation(); if(format !== 'speaker') toggleFormat(task.id, 'speaker'); }}
+                              className={cn(
+                                "px-2 py-1 text-[10px] rounded-sm transition-colors flex items-center gap-1",
+                                format === 'speaker' ? "bg-primary text-primary-foreground" : "hover:bg-accent"
+                              )}
+                            >
+                              <FileText className="w-3 h-3" />
+                              SPKR
+                            </button>
+                            <button 
+                              onClick={(e) => { e.stopPropagation(); if(format !== 'srt') toggleFormat(task.id, 'srt'); }}
                               className={cn(
                                 "px-2 py-1 text-[10px] rounded-sm transition-colors flex items-center gap-1",
                                 format === 'srt' ? "bg-primary text-primary-foreground" : "hover:bg-accent"
@@ -373,26 +402,42 @@ export default function TaskHistory() {
                         )}
                       </div>
                       {task.status === 'completed' && (
-                        <button 
-                          onClick={() => downloadResult(task)}
-                          disabled={format === 'srt' && !task.resultSrt}
-                          className="text-xs flex items-center gap-1 text-primary hover:underline disabled:opacity-50 disabled:no-underline"
-                        >
-                          <Download className="w-3 h-3" />
-                          Скачать .{format === 'srt' ? 'srt' : 'txt'}
-                        </button>
+                        <div className="flex flex-col items-end gap-2">
+                          <button 
+                            onClick={() => downloadResult(task)}
+                            disabled={format === 'srt' && !task.resultSrt}
+                            className="text-xs flex items-center gap-1 text-primary hover:underline disabled:opacity-50 disabled:no-underline"
+                          >
+                            <Download className="w-3 h-3" />
+                            Скачать .{format === 'srt' ? 'srt' : 'txt'}
+                          </button>
+                          <button 
+                            onClick={() => copyToClipboard(task)}
+                            className="text-xs flex items-center gap-1 text-primary hover:underline"
+                          >
+                            {copiedId === task.id ? (
+                              <>
+                                <Check className="w-3 h-3" />
+                                Скопировано
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3 h-3" />
+                                В буфер
+                              </>
+                            )}
+                          </button>
+                        </div>
                       )}
                     </div>
                     
-                    <div className="bg-background border rounded-md p-3 min-h-[100px] max-h-[300px] overflow-y-auto">
-                      {task.status === 'completed' ? (
+                    <div className="bg-background border rounded-md p-3 min-h-[100px] max-h-[300px] overflow-y-auto">                      {task.status === 'completed' ? (
                         <pre className="text-xs whitespace-pre-wrap font-sans leading-relaxed">
                           {format === 'srt' 
                             ? (task.resultSrt || "Данные SRT отсутствуют для этой задачи. Нажмите 'Обновить статусы', чтобы подтянуть их с сервера.") 
-                            : task.result}
+                            : (format === 'speaker' ? task.resultSpeaker : task.result)}
                         </pre>
-                      ) : task.status === 'error' ? (
-                        <div className="flex flex-col items-center justify-center h-full text-destructive py-4">
+                      ) : task.status === 'error' ? (                        <div className="flex flex-col items-center justify-center h-full text-destructive py-4">
                           <AlertCircle className="w-8 h-8 mb-2 opacity-50" />
                           <p className="text-sm font-medium">{task.error || 'Произошла ошибка при обработке'}</p>
                         </div>

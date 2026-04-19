@@ -4,8 +4,8 @@ export interface Task {
   timestamp: number;
   status: 'pending' | 'processing' | 'completed' | 'error';
   result?: string;
-  resultSrt?: string;
-  error?: string;
+  resultSpeaker?: string;
+  resultSrt?: string;  error?: string;
   processing_time?: number;
 }
 
