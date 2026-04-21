@@ -13,18 +13,12 @@ import {
   Download,
   Loader2,
   FileText,
-<<<<<<< HEAD
-  FileCode
-} from 'lucide-react';
-import { getTasks, updateTask, deleteTask, Task, addTask } from '../../lib/tasks';
-=======
   FileCode,
   Copy,
   Check
-} from 'lucide-react';import { getTasks, updateTask, deleteTask, Task, addTask } from '../../lib/tasks';
->>>>>>> 5d0c74c
+} from 'lucide-react';
+import { getTasks, updateTask, deleteTask, Task, addTask } from '../../lib/tasks';
 import { cn } from '../../lib/utils';
-
 export default function TaskHistory() {
   const [tasks, setTasks] = useState<Task[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -60,26 +54,17 @@ export default function TaskHistory() {
             
             // Парсинг текста: каждый сегмент с новой строки
             let resultText = '';
-<<<<<<< HEAD
-=======
             let resultSpeaker = '';
->>>>>>> 5d0c74c
-            let resultSrt = '';
-            
+            let resultSrt = '';            
             if (data.result && data.result.segments) {
               const segments = data.result.segments;
               
-<<<<<<< HEAD
-              resultText = segments.map((s: any) => {
-=======
               resultText = segments.map((s: any) => s.text.trim()).join('\n');
               
               resultSpeaker = segments.map((s: any) => {
->>>>>>> 5d0c74c
                 const speaker = s.speaker ? `(${s.speaker}) ` : '';
                 return `${speaker}${s.text.trim()}`;
               }).join('\n');
-
               // Генерируем SRT если его нет в ответе
               if (data.result_srt) {
                 resultSrt = data.result_srt;
@@ -98,12 +83,8 @@ export default function TaskHistory() {
             } else {
               resultText = typeof data.result === 'string' ? data.result : 
                            data.result_text || JSON.stringify(data.result || '', null, 2);
-<<<<<<< HEAD
-=======
               resultSpeaker = resultText;
->>>>>>> 5d0c74c
-              resultSrt = data.result_srt || '';
-            }
+              resultSrt = data.result_srt || '';            }
 
             const processingTime = data.duration || (data.metadata && data.metadata.duration);
 
@@ -128,12 +109,8 @@ export default function TaskHistory() {
                       (data.status === 'queued' || data.status === 'processing') ? 'processing' : 
                       data.status || 'pending',
               result: resultText,
-<<<<<<< HEAD
-=======
               resultSpeaker: resultSpeaker,
->>>>>>> 5d0c74c
-              resultSrt: resultSrt,
-              processing_time: processingTime || dbTask.processing_time
+              resultSrt: resultSrt,              processing_time: processingTime || dbTask.processing_time
             };
           }
         } catch (e) {
@@ -187,17 +164,12 @@ export default function TaskHistory() {
           const segments = data.result.segments;
           
           // Каждый сегмент с новой строки
-<<<<<<< HEAD
-          resultText = segments.map((s: any) => {
-=======
           resultText = segments.map((s: any) => s.text.trim()).join('\n');
           
           resultSpeaker = segments.map((s: any) => {
->>>>>>> 5d0c74c
             const speaker = s.speaker ? `(${s.speaker}) ` : '';
             return `${speaker}${s.text.trim()}`;
           }).join('\n');
-
           resultSrt = segments.map((s: any, i: number) => {            const formatTime = (seconds: number) => {
               const date = new Date(0);
               date.setSeconds(seconds);
@@ -209,10 +181,7 @@ export default function TaskHistory() {
           }).join('\n');
         } else {
           resultText = typeof data.result === 'string' ? data.result : JSON.stringify(data.result, null, 2);
-<<<<<<< HEAD
-=======
           resultSpeaker = resultText;
->>>>>>> 5d0c74c
         }
 
         setTasks(prev => prev.map(t => t.id === taskId ? {
@@ -221,13 +190,8 @@ export default function TaskHistory() {
           result: resultText,
           resultSpeaker: resultSpeaker,
           resultSrt: resultSrt
-<<<<<<< HEAD
         } : t));
-      } else if (data.status === 'failed') {
-=======
-        } : t));      } else if (data.status === 'failed') {
->>>>>>> 5d0c74c
-        setTasks(prev => prev.map(t => t.id === taskId ? {
+      } else if (data.status === 'failed') {        setTasks(prev => prev.map(t => t.id === taskId ? {
           ...t,
           status: 'error',
           error: data.error || 'Ошибка обработки'
@@ -281,8 +245,6 @@ export default function TaskHistory() {
       }
     }
   };
-<<<<<<< HEAD
-=======
   const copyToClipboard = (task: Task) => {
     const format = viewFormat[task.id] || 'plain';
     const content = format === 'srt' ? task.resultSrt : (format === 'speaker' ? task.resultSpeaker : task.result);
@@ -292,10 +254,7 @@ export default function TaskHistory() {
       setCopiedId(task.id);
       setTimeout(() => setCopiedId(null), 2000);
     });
-  };
-
->>>>>>> 5d0c74c
-  const downloadResult = (task: Task) => {
+  };  const downloadResult = (task: Task) => {
     const format = viewFormat[task.id] || 'plain';
     const content = format === 'srt' ? task.resultSrt : (format === 'speaker' ? task.resultSpeaker : task.result);
     if (!content) return;

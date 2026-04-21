@@ -120,13 +120,12 @@ export default function Recorder() {
       };
 
       mediaRecorder.onstop = () => {
-        const blob = new Blob(chunksRef.current, { type: 'audio/mp4' });
+        const blob = new Blob(chunksRef.current, { type: 'audio/mpeg' });
         setAudioBlob(blob);
         setAudioUrl(URL.createObjectURL(blob));
         stream.getTracks().forEach(track => track.stop());
         if (audioContextRef.current) audioContextRef.current.close();
       };
-
       mediaRecorder.start();
       setIsRecording(true);
       setRecordingTime(0);
@@ -168,7 +167,7 @@ export default function Recorder() {
     const downloadUrl = URL.createObjectURL(audioBlob);
     const link = document.createElement('a');
     link.href = downloadUrl;
-    link.download = `recording_${new Date().getTime()}.mp4`;
+    link.download = `recording_${new Date().getTime()}.mp3`;
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
@@ -176,7 +175,7 @@ export default function Recorder() {
 
     setIsUploading(true);
     
-    const formData = new FormData();    formData.append('file', audioBlob, 'recording.mp4');
+    const formData = new FormData();    formData.append('file', audioBlob, 'recording.mp3');
     try {
       const baseUrl = (process.env.NEXT_PUBLIC_API_URL || '').replace(/\/$/, '');
       const url = new URL(`${baseUrl}/speech-to-text`);
